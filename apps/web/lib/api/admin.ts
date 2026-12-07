@@ -9,6 +9,15 @@
 
 import { api } from "@multica/core/api";
 
+
+// The upstream ApiClient exposes fork-only endpoints through `request()`
+// (added upstream for packages that own their endpoints, e.g. ee/). It is
+// intentionally untyped — this one-liner restores the generic surface the
+// wrappers below declare, without touching the upstream client.
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await request(path, init)) as T;
+}
+
 // =============================================================================
 // Read-side shapes (mirror the Go adminUserResponse / adminWorkspaceResponse /
 // adminRuntimeResponse in server/internal/handler/admin.go).
@@ -80,7 +89,7 @@ export interface AdminInstanceStats {
  * at mount; TanStack Query caches the result so tab switches don't refetch.
  */
 export function getInstanceStats() {
-  return api.fetch<AdminInstanceStats>("/api/admin/instance");
+  return request<AdminInstanceStats>("/api/admin/instance");
 }
 
 /** List every user in the instance. Server caps at 200. */
@@ -90,14 +99,14 @@ export function listUsers(opts?: { q?: string; limit?: number; offset?: number }
   if (opts?.limit != null) params.set("limit", String(opts.limit));
   if (opts?.offset != null) params.set("offset", String(opts.offset));
   const qs = params.toString();
-  return api.fetch<{ users: AdminUser[]; total: number }>(
+  return request<{ users: AdminUser[]; total: number }>(
     qs ? `/api/admin/users?${qs}` : "/api/admin/users"
   );
 }
 
 /** Flip a user's is_admin flag. Used to promote/demote superusers. */
 export function setUserAdmin(userId: string, isAdmin: boolean) {
-  return api.fetch<AdminUser>(`/api/admin/users/${userId}/admin`, {
+  return request<AdminUser>(`/api/admin/users/${userId}/admin`, {
     method: "POST",
     body: JSON.stringify({ is_admin: isAdmin }),
   });
@@ -105,7 +114,7 @@ export function setUserAdmin(userId: string, isAdmin: boolean) {
 
 /** Toggle a user's disabled_at. true => now(); false => NULL. */
 export function setUserDisabled(userId: string, disabled: boolean) {
-  return api.fetch<AdminUser>(`/api/admin/users/${userId}/disabled`, {
+  return request<AdminUser>(`/api/admin/users/${userId}/disabled`, {
     method: "POST",
     body: JSON.stringify({ disabled }),
   });
@@ -117,7 +126,7 @@ export function listWorkspaces(opts?: { limit?: number; offset?: number }) {
   if (opts?.limit != null) params.set("limit", String(opts.limit));
   if (opts?.offset != null) params.set("offset", String(opts.offset));
   const qs = params.toString();
-  return api.fetch<{ workspaces: AdminWorkspace[]; total: number }>(
+  return request<{ workspaces: AdminWorkspace[]; total: number }>(
     qs ? `/api/admin/workspaces?${qs}` : "/api/admin/workspaces"
   );
 }
@@ -128,14 +137,14 @@ export function listRuntimes(opts?: { limit?: number; offset?: number }) {
   if (opts?.limit != null) params.set("limit", String(opts.limit));
   if (opts?.offset != null) params.set("offset", String(opts.offset));
   const qs = params.toString();
-  return api.fetch<{ runtimes: AdminRuntime[]; total: number }>(
+  return request<{ runtimes: AdminRuntime[]; total: number }>(
     qs ? `/api/admin/runtimes?${qs}` : "/api/admin/runtimes"
   );
 }
 
 /** List allowlist entries. */
 export function listAllowlist() {
-  return api.fetch<{ entries: AdminAllowlistEntry[]; total: number }>(
+  return request<{ entries: AdminAllowlistEntry[]; total: number }>(
     "/api/admin/allowlist"
   );
 }
@@ -146,7 +155,7 @@ export function listAllowlist() {
  * client cannot smuggle malformed entries past the gate.
  */
 export function addAllowlistEntry(kind: AllowlistKind, value: string) {
-  return api.fetch<AdminAllowlistEntry>("/api/admin/allowlist", {
+  return request<AdminAllowlistEntry>("/api/admin/allowlist", {
     method: "POST",
     body: JSON.stringify({ kind, value }),
   });
@@ -154,7 +163,7 @@ export function addAllowlistEntry(kind: AllowlistKind, value: string) {
 
 /** Remove an entry. The cache mirrors immediately so signup attempts see it. */
 export function removeAllowlistEntry(kind: AllowlistKind, value: string) {
-  return api.fetch<{ kind: AllowlistKind; value: string }>(
+  return request<{ kind: AllowlistKind; value: string }>(
     "/api/admin/allowlist",
     {
       method: "DELETE",

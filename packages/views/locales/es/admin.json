@@ -1,0 +1,92 @@
+{
+  "title": "Administración",
+  "page_title": "Administración de la instancia",
+  "page_subtitle": "Gestiona usuarios, espacios de trabajo, runtimes de daemon y la lista de permitidos de registro en esta instancia.",
+  "back_to_workspaces": "Volver a los espacios de trabajo",
+  "groups": {
+    "identity": "Instancia",
+    "access": "Control de acceso"
+  },
+  "tabs": {
+    "users": "Usuarios",
+    "workspaces": "Espacios de trabajo",
+    "runtimes": "Runtimes",
+    "access": "Acceso"
+  },
+  "status": {
+    "instance": "Instancia",
+    "uptime": "Tiempo activo",
+    "signup": "Registro",
+    "signup_open": "Abierto",
+    "signup_closed": "Cerrado",
+    "allowlist": "Lista de permitidos",
+    "runtimes": "Runtimes",
+    "last_action": "Última acción de administración",
+    "last_action_never": "nunca"
+  },
+  "users": {
+    "search_placeholder": "Buscar por nombre o correo",
+    "no_users": "Aún no hay usuarios.",
+    "role_superuser": "Superusuario",
+    "role_member": "Miembro",
+    "status_active": "Activo",
+    "status_disabled": "Desactivado",
+    "promote": "Promover a superusuario",
+    "demote": "Degradar a miembro",
+    "disable": "Desactivar cuenta",
+    "enable": "Activar cuenta",
+    "copy_id": "Copiar ID",
+    "copy_id_done": "ID copiado",
+    "you_badge": "tú",
+    "actions": "Acciones",
+    "toast_promoted": "Promovido a superusuario",
+    "toast_demoted": "Degradado a miembro",
+    "toast_disabled": "Cuenta desactivada",
+    "toast_enabled": "Cuenta activada",
+    "toast_failed": "La acción falló",
+    "more_actions_aria": "Más acciones",
+    "cannot_disable_self_title": "¿Desactivar tu propia cuenta?",
+    "cannot_disable_self_description": "Desactivarte a ti mismo te bloqueará el acceso. Pide a otro superusuario que te reactive.",
+    "confirm_disable_self": "Desactivar de todos modos",
+    "cancel": "Cancelar"
+  },
+  "workspaces": {
+    "search_placeholder": "Buscar por nombre o slug",
+    "no_workspaces": "Aún no hay espacios de trabajo.",
+    "members_one": "{{count}} miembro",
+    "members_other": "{{count}} miembros",
+    "issues_one": "{{count}} incidencia",
+    "issues_other": "{{count}} incidencias"
+  },
+  "runtimes": {
+    "search_placeholder": "Buscar por nombre o propietario",
+    "no_runtimes": "No hay runtimes de daemon registrados.",
+    "provider": "Proveedor",
+    "status_online": "En línea",
+    "status_offline": "Desconectado",
+    "owner": "Propietario",
+    "last_seen": "Última actividad",
+    "last_seen_never": "nunca"
+  },
+  "access": {
+    "emails_title": "Correos permitidos",
+    "emails_desc": "Las direcciones de esta lista pueden iniciar sesión incluso con el registro cerrado.",
+    "domains_title": "Dominios de correo permitidos",
+    "domains_desc": "Cualquiera con un correo de estos dominios puede iniciar sesión.",
+    "email_placeholder": "alice@acme.com",
+    "domain_placeholder": "acme.com",
+    "add_email": "Añadir correo",
+    "add_domain": "Añadir dominio",
+    "no_emails": "No hay correos específicos en la lista.",
+    "no_domains": "No hay lista de dominios. Cualquiera puede registrarse si el registro está abierto.",
+    "invalid_email": "Eso no parece una dirección de correo.",
+    "invalid_domain": "Eso no parece un dominio (prueba acme.com).",
+    "toast_added_email": "Correo añadido",
+    "toast_added_domain": "Dominio añadido",
+    "toast_removed": "Eliminado",
+    "toast_failed": "La acción falló",
+    "lockout_title": "Lista de permitidos vacía",
+    "lockout_description": "Eliminar la última entrada bloqueará a todos excepto a las cuentas existentes. ¿Continuar?",
+    "lockout_confirm": "Vaciar lista"
+  }
+}
