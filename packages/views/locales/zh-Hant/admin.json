@@ -1,0 +1,90 @@
+{
+  "title": "管理",
+  "page_title": "實例管理",
+  "page_subtitle": "管理此實例上的使用者、工作區、守護程式執行環境與註冊允許名單。",
+  "back_to_workspaces": "返回工作區",
+  "groups": {
+    "identity": "實例",
+    "access": "存取控制"
+  },
+  "tabs": {
+    "users": "使用者",
+    "workspaces": "工作區",
+    "runtimes": "執行環境",
+    "access": "存取"
+  },
+  "status": {
+    "instance": "實例",
+    "uptime": "執行時間",
+    "signup": "註冊",
+    "signup_open": "開放",
+    "signup_closed": "關閉",
+    "allowlist": "允許名單",
+    "runtimes": "執行環境",
+    "last_action": "上次管理操作",
+    "last_action_never": "從未"
+  },
+  "users": {
+    "search_placeholder": "依姓名或電子郵件搜尋",
+    "no_users": "尚無使用者。",
+    "role_superuser": "超級管理員",
+    "role_member": "成員",
+    "status_active": "啟用中",
+    "status_disabled": "已停用",
+    "promote": "晉升為超級管理員",
+    "demote": "降級為成員",
+    "disable": "停用帳戶",
+    "enable": "啟用帳戶",
+    "copy_id": "複製 ID",
+    "copy_id_done": "已複製 ID",
+    "you_badge": "你",
+    "actions": "操作",
+    "toast_promoted": "已晉升為超級管理員",
+    "toast_demoted": "已降級為成員",
+    "toast_disabled": "帳戶已停用",
+    "toast_enabled": "帳戶已啟用",
+    "toast_failed": "操作失敗",
+    "more_actions_aria": "更多操作",
+    "cannot_disable_self_title": "停用你自己的帳戶？",
+    "cannot_disable_self_description": "停用自己會把你鎖在外面。請另一位超級管理員重新啟用你。",
+    "confirm_disable_self": "仍要停用",
+    "cancel": "取消"
+  },
+  "workspaces": {
+    "search_placeholder": "依名稱或 slug 搜尋",
+    "no_workspaces": "尚無工作區。",
+    "members_other": "{{count}} 位成員",
+    "issues_other": "{{count}} 個議題"
+  },
+  "runtimes": {
+    "search_placeholder": "依名稱或擁有者搜尋",
+    "no_runtimes": "尚未註冊守護程式執行環境。",
+    "provider": "供應商",
+    "status_online": "線上",
+    "status_offline": "離線",
+    "owner": "擁有者",
+    "last_seen": "最近活動",
+    "last_seen_never": "從未"
+  },
+  "access": {
+    "emails_title": "允許的電子郵件",
+    "emails_desc": "名單上的地址即使在註冊關閉時也能登入。",
+    "domains_title": "允許的電子郵件網域",
+    "domains_desc": "使用這些網域電子郵件的任何人都可以登入。",
+    "email_placeholder": "alice@acme.com",
+    "domain_placeholder": "acme.com",
+    "add_email": "新增電子郵件",
+    "add_domain": "新增網域",
+    "no_emails": "沒有特定允許的電子郵件。",
+    "no_domains": "沒有網域允許名單。若註冊開放，任何人都可以註冊。",
+    "invalid_email": "這看起來不像電子郵件地址。",
+    "invalid_domain": "這看起來不像網域（試試 acme.com）。",
+    "toast_added_email": "已新增電子郵件",
+    "toast_added_domain": "已新增網域",
+    "toast_removed": "已移除",
+    "toast_failed": "操作失敗",
+    "lockout_title": "允許名單清空",
+    "lockout_description": "移除最後一條記錄後，除現有帳戶外所有人都將無法進入。要繼續嗎？",
+    "lockout_confirm": "清空允許名單"
+  }
+}
