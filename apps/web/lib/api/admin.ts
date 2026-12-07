@@ -15,7 +15,7 @@ import { api } from "@multica/core/api";
 // intentionally untyped — this one-liner restores the generic surface the
 // wrappers below declare, without touching the upstream client.
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  return (await request(path, init)) as T;
+  return (await api.request(path, init)) as T;
 }
 
 // =============================================================================
