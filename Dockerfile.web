@@ -57,9 +57,9 @@ ENV STANDALONE=true
 # Enterprise fork (CUinspace233/multica): the builder host is a 7.6GB VPS, and
 # v0.14.0's `next build` type-check pass exceeds Node's cgroup-derived default
 # heap ("Ineffective mark-compacts near heap limit"). Pin the old-space limit
-# explicitly — below the host's available memory but above the type-check
-# peak. Drop or raise if the builder host changes.
-ENV NODE_OPTIONS=--max-old-space-size=4096
+# explicitly and give the host >=4GB extra swap for the build window (see
+# docs/selfhost/sync-upstream.md). Drop or raise if the builder host changes.
+ENV NODE_OPTIONS=--max-old-space-size=5120
 
 # Build the web app (standalone output for minimal runtime)
 RUN pnpm --filter @multica/web build
