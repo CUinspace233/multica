@@ -126,10 +126,23 @@ PR 合并（merge，不用 squash/rebase）后，GitHub Actions
   134/135/225/227/273/275/433/434/435 历史编号无害。
 - upstream 的 134（DROP CONSTRAINT IF EXISTS + ADD）与 135
   （CREATE INDEX CONCURRENTLY IF NOT EXISTS）重放安全，fresh 编号会
-  在下次部署时自动补录，无需手工 SQL。
+  在下次部署时自动补录，无需手工 SQL。（2026-12-07 v0.14.0 部署实测：
+  134/135/2001/2002 全部自动落地。）
 - 万一未来某个 upstream 迁移在旧库上重放失败（改号场景）：
   内容已通过旧编号应用过的，手工往 `schema_migrations` 插一行该版本号
   即可跳过。
+
+### 构建资源（2026-12-07 实测）
+
+本机构建器是 7.6GB 内存 VPS。v0.14.0 起 `next build` 的类型检查超过
+Node 的 cgroup 派生默认堆，`Dockerfile.web` builder stage 用
+`NODE_OPTIONS=--max-old-space-size=5120` 显式放宽；同时宿主机挂了
+4GB 构建 swap（`/swapfile-build`，已写入 fstab）。构建前若系统可用
+内存 + swap 不足 ~9GB 会再 OOM（特征：`Failed to type check` +
+`Ineffective mark-compacts near heap limit`）。
+
+注意 deploy.sh 会 `git reset --hard fork/main`，任何本地改动必须
+**先 push 到 fork main 再跑 deploy.sh**，否则会被冲掉。
 
 ## 四、自动同步脚本
 
@@ -137,3 +150,11 @@ PR 合并（merge，不用 squash/rebase）后，GitHub Actions
 push 分支 + 开 PR 到 fork；冲突时 abort 并生成报告
 `/tmp/multica-sync-report-YYYYMMDD.md`。它不做任何冲突解决——按本文档
 第三节手工处理。
+
+### 已知平台问题（2026-12-07）
+
+GitHub 已将本仓库的 Actions 整体挂起（手动 dispatch 报
+`HTTP 422: Actions has been disabled for this repository`），因此
+PR 合并后 `Deploy selfhost` 不会自动跑，schedule CI 也自 10-22 停了。
+需在 Settings → Actions 重新启用；在那之前合并 PR 后手动跑
+`sudo /opt/multica/bin/deploy.sh`。
