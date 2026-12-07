@@ -158,3 +158,26 @@ GitHub 已将本仓库的 Actions 整体挂起（手动 dispatch 报
 PR 合并后 `Deploy selfhost` 不会自动跑，schedule CI 也自 10-22 停了。
 需在 Settings → Actions 重新启用；在那之前合并 PR 后手动跑
 `sudo /opt/multica/bin/deploy.sh`。
+
+## 五、部署目录的 compose 模板（2026-12-07 教训）
+
+`/opt/multica/docker-compose.selfhost.yml` 是源码模板的**部署副本**，
+`deploy.sh` 不会自动同步它。v0.14.0 升级时副本还停在 8 月版本，导致
+`MULTICA_WEIXIN_SECRET_KEY` 等新变量不透传（容器里 env 缺失，集成永远
+"disabled"，即使 .env 已配置）。每次同步后手动同步模板：
+
+```bash
+cp /opt/multica-src/docker-compose.selfhost.yml /opt/multica/docker-compose.selfhost.yml
+```
+
+**同步后必须重新加回 redis 服务块**：upstream 新模板删除了 redis 服务
+（默认 REDIS_URL 指向外部实例），但本部署的 realtime 走本地 redis
+（`REDIS_URL=redis://redis:6379/0`），而 multica-stack 的 ExecStart 带
+`--remove-orphans`——模板里没有 redis 服务块的话，下次宿主机重启会把
+redis 容器当孤儿删掉，realtime 断线。部署副本里已带标注
+"deployment-local addition" 的 redis 块，`grep '^  redis:'` 确认它还在。
+
+新增渠道/功能配置的通用流程：`.env` 加变量（各渠道 key 用
+`openssl rand -base64 32`）→ 确认 compose 模板透传该变量 →
+`systemctl reload multica-stack` → backend 日志确认
+"xx integration enabled"。
