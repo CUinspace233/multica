@@ -171,3 +171,28 @@ deploy ALL=(root) NOPASSWD: MULTICA_NGINX, MULTICA_RELOAD
 ```
 
 ——但要确保 workflow 里只有 reload 没有 restart，且 reload 之前有 `nginx -t` 兜底。
+
+## Daemon WS: `/api/daemon/ws`（2026-12-07 补）
+
+上面的 `/ws` 正则只覆盖 chat 实时通道。daemon 的 WS 端点是
+`/api/daemon/ws`，曾经掉进无 Upgrade 头的 `location /`（api 域名）或
+`location /api/`（web 域名），gorilla 在 backend 端报
+"upgrade token not found in Connection header"，daemon 从上线起就
+一直降级 HTTP 心跳轮询（能工作，但任务下发靠轮询、实时性差）。
+
+修复：两个 server 块各加一个精确 location（精确匹配优先级最高，
+不影响 `/api/` 其他路由），带 Upgrade/Connection 头与 86400s 超时。
+
+部署后自检：
+
+```bash
+# backend 日志中不应再出现 "upgrade failed"；daemon/ws 请求应为 INF status=0
+docker logs --since 5m multica-backend-1 2>&1 | grep -c "upgrade failed"
+```
+
+## 构建内存注意（v0.14.0 起）
+
+`next build` 的类型检查超出 Node 默认堆（7.6GB 构建机上
+"Ineffective mark-compacts near heap limit"）。Dockerfile.web 已设
+`NODE_OPTIONS=--max-old-space-size=5120`，宿主需配 ≥4GB 额外 swap
+（本机 /swapfile-build，已写入 fstab）。换更大的构建机后可调低。
