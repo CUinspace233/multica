@@ -482,6 +482,11 @@ var concurrentIndexCleanups = map[string]string{
 	"482_agent_task_queue_telemetry_started_index":              "idx_agent_task_queue_telemetry_started",
 	"484_issue_triage_state_index":                              "idx_issue_triage_state",
 	"537_issue_duplicate_of_index":                              "idx_issue_duplicate_of",
+
+	// Enterprise fork (CUinspace233/multica): fork-owned migrations, kept at
+	// the foot of the map so upstream's newest-first additions never collide.
+	"90003_user_is_admin_idx":    "user_is_admin_idx",
+	"90004_user_disabled_at_idx": "user_disabled_at_idx",
 }
 
 // concurrentDownIndexCleanups covers every migration whose down direction

@@ -6,16 +6,29 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 以及每次同步的操作流程。遵循这些约定后，同步的冲突面收敛到少数几处
 **几行的锚点**，而不是几百行的功能文件。
 
-最后全面核对：2026-12-03，同步到 upstream v0.14.0（30d2aff58）。
+最后全面核对：2026-12-16，同步到 upstream v0.16.0（e0adbc702）。
 
 ## 一、防冲突约定（改代码前先读这节）
 
 1. **fork 新功能全部放 fork 自己的文件**。upstream 拥有的文件只允许
    "锚点级"改动（几行注册/接线代码），并在下方改动地图登记。
-2. **fork 数据库迁移一律用 2000+ 编号**（`server/migrations/2001_*` 起）。
-   upstream 的迁移序号 2026-12 时到 762，每年增长约 100；2000 段够用
-   十年以上。迁移内容必须幂等（`IF NOT EXISTS`），因为历史上改过号，
-   旧库的 `schema_migrations` 里留着多个旧编号记录，runner 会重放。
+2. **fork 数据库迁移一律用五位的 90000 段编号**（`90001_*` 起，
+   目前用到 90001–90004），内容必须幂等（`IF NOT EXISTS`），因为改号后
+   旧库的 `schema_migrations` 里留着旧编号记录，runner 会按新编号重放。
+   - **不要再改号。** runner 和 sqlc 都按**字符串**顺序排文件，不是按
+     数值。90001 开头的编号排在所有 upstream 迁移之后（唯一的例外是
+     某个 upstream 迁移号恰好是 fork 编号的前缀，如 900、9000，它会排到
+     fork 之后；只要它不改写 `user` 表就无影响）。
+   - 以前的 2001 段是错的：`"2001_..."` 字符串序落在 200 和 201 之间，
+     全新库上会插在 upstream 序列中间；而且 upstream 的迁移号实际是
+     **每天约 4 个**（572 @ 2026-10-14 → 762 @ 2026-12-02 → 832 @
+     2026-12-15），一年左右就会撞上 2001。到 90001 约需 49 年。
+   - **upstream 的迁移 lint（2026-12-09 起，`internal/migrations`
+     的测试会挂）**：114 以后的迁移不能有外键 / `REFERENCES` / 级联
+     （关系放在应用层维护）；每个 `CREATE INDEX` 必须
+     `CONCURRENTLY`，且**独占一个单语句文件**；每个并发建索引的迁移
+     还要在 `server/cmd/migrate/main.go` 的 `concurrentIndexCleanups`
+     登记——fork 的条目加在 map **末尾**（upstream 在开头插入新条目）。
 3. **fork 的 sqlc 查询只写进 `server/pkg/db/queries/admin.sql`**，
    生成的代码在 `generated/admin.sql.go`。不要往 `user.sql` /
    `runtime.sql` / `workspace.sql` 等 upstream 文件里追加查询。
@@ -40,8 +53,10 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 | `server/internal/handler/admin.go` | 全局 admin API（/api/admin/*）+ RequireSuperuser 中间件 |
 | `server/pkg/db/queries/admin.sql` | 全部 fork SQL 查询 |
 | `server/pkg/db/generated/admin.sql.go` | sqlc 生成物 |
-| `server/migrations/2001_user_is_admin_and_disabled.*` | user.is_admin / disabled_at |
-| `server/migrations/2002_runtime_allowlist.*` | 注册允许名单表 |
+| `server/migrations/90001_user_is_admin_and_disabled.*` | user.is_admin / disabled_at（只加列） |
+| `server/migrations/90002_runtime_allowlist.*` | 注册允许名单表（无外键，并删掉旧库里遗留的外键） |
+| `server/migrations/90003_user_is_admin_idx.*`、`90004_user_disabled_at_idx.*` | 两个 `CONCURRENTLY` 索引，各占一个单语句文件 |
+| `server/internal/middleware/claims_fork.go` | JWT claims 上下文辅助函数（`ClaimsFromContext` / `IsAdminFromContext` / `UserIDFromContext`） |
 | `apps/web/app/(admin)/**` | /admin 页面（layout 守卫、四个 Tab、状态条） |
 | `apps/web/lib/api/admin.ts` | admin API 类型封装 |
 | `docs/selfhost/deploy/github-actions.md` | CI 部署文档 |
@@ -58,8 +73,8 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 | `server/internal/handler/handler.go` | `Handler.Allowlist` 字段（约 6 行） |
 | `server/internal/handler/auth.go` | `UserResponse` 的 is_admin/disabled/disabled_at 三字段；`issueJWT` 的两个 claims；`GetMe` 的防御性 JWT 刷新块；`checkSignupAllowed` 的 allowlist 前置检查 |
 | `server/internal/auth/session.go` | `RenewSessionToken` 保留 is_admin/disabled claims（约 10 行） |
-| `server/internal/middleware/auth.go` | disabled 拒绝 + claims context（claimsContextKey / ClaimsFromContext / IsAdminFromContext / UserIDFromContext，约 60 行，集中在文件尾） |
-| `server/cmd/migrate/main.go` | 无 fork 条目（2001/2002 无并发索引）。同步时确认 upstream 自己的条目完整即可 |
+| `server/internal/middleware/auth.go` | `Auth` 函数里的 disabled 拒绝块，加一行 `r = r.WithContext(context.WithValue(r.Context(), claimsContextKey{}, claims))`。辅助函数已移到 fork 自己的 `claims_fork.go`——不要再往本文件末尾追加，upstream 也在文件末尾追加，必然冲突（2026-12-16 实际发生） |
+| `server/cmd/migrate/main.go` | `concurrentIndexCleanups` map **末尾**的 90003 / 90004 两行（upstream 在 map 开头插入新条目，互不相扰）。fork 新增任何 `CREATE INDEX CONCURRENTLY` 迁移都必须在这里登记，否则 `TestEveryConcurrentUpBuildHasCleanup` 会挂 |
 | `server/internal/handler/workspace_delete_manifest_test.go` | `"runtime_allowlist": workspaceDeleteKeep` 一行 |
 | `packages/core/types/workspace.ts` | `User.is_admin?/disabled?/disabled_at?` 三字段 |
 | `packages/core/workspace/queries.ts` | `workspaceListOptions` 的 `staleTime` + `placeholderData`（防列表缓存清空闪屏，约 10 行） |
@@ -67,10 +82,18 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 | `packages/views/i18n/resources-types.ts` | admin.json import + `I18nResources.admin` 条目 |
 | `packages/views/locales/<locale>.ts` × 9 | admin.json import + `admin:` 条目（各 2 行） |
 | `apps/web/package.json` | `sonner` 依赖一行 |
-| `pnpm-lock.yaml` | 由 sonner 引入的差异，同步后 `pnpm install --no-frozen-lockfile` 重新生成 |
+| `pnpm-lock.yaml` | 由 sonner 引入的差异，合并后先试 `pnpm install --frozen-lockfile`，报锁文件过期再 `--no-frozen-lockfile` 重新生成 |
+| `server/pkg/db/generated/models.go`、`user.sql.go` | **不要手工合并**：取 upstream 版本后用 sqlc 重新生成。与 upstream 的差异应当只有 fork 的列（`is_admin` / `disabled_at`）和 `RuntimeAllowlist` 结构体，差异变大说明生成器版本或迁移有问题 |
 
 ### 已放弃的 fork 改动（upstream 已内置等价物，勿再打补丁）
 
+- `Dockerfile.web` 的 `ENV NODE_OPTIONS=--max-old-space-size=5120` ——
+  upstream 自己给 web 构建加了 `RUN NODE_OPTIONS=--max-old-space-size=6144`
+  （17f0be3af，2026-12-08），fork 的那行已多余，2026-12-16 删除。
+  `Dockerfile.web` 现在与 upstream 完全一致，宿主机的构建 swap 仍然需要
+  （见下"构建资源"）。
+- `apps/web/public/images/feature-bg-3.webp` 的 fork 压缩版 —— upstream
+  已把该图当孤儿资源删除（72d37ea06），没有任何引用，跟随删除。
 - `sidebar.tsx` 的 `useSidebarSafe` 补丁 —— upstream 自己实现了。
 - `dashboard-layout.tsx` 的 SidebarProvider 外移重构 —— upstream 的
   AppRail 新 shell 结构完全不同，问题如复现需按新结构重新评估。
@@ -88,21 +111,29 @@ git merge upstream/main
 #   - 布局/导航类：跟随 upstream 新结构，把 fork 入口搬到新位置
 #   - Go 接口不兼容：以 upstream 新签名为准，改 fork 侧调用
 #   - generated/*.go：一律 checkout --theirs，之后 sqlc 重新生成
+# 先确认 upstream 的 Makefile 里 `make sqlc` 钉的版本没变，再用同一版本：
 cd server && /opt/go/bin/go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
 git add -A && git commit   # merge commit
 ```
+
+merge commit 只放冲突解决。fork 侧为适配 upstream 新规则而做的改动
+（2026-12-16 是迁移重编号 + claims 辅助函数外移）单独提交，便于单独
+review 和回滚。
 
 验证清单（全部通过再 push）：
 
 ```bash
 # Go
 cd server && /opt/go/bin/go build ./... && /opt/go/bin/go vet ./...
-/opt/go/bin/go test ./internal/migrations/ ./cmd/migrate/ ./internal/handler/
+# internal/migrations 是 upstream 的迁移 lint：fork 的迁移不符合新规则会在这里挂
+IS_SANDBOX=1 /opt/go/bin/go test ./internal/migrations/ ./cmd/migrate/ \
+  ./internal/middleware/ ./internal/auth/ ./cmd/server/ ./internal/handler/ -count=1
 # 全量测试在本机（root）会有一批 agent 运行时测试失败，属环境限制
-# （claude CLI 拒绝 root 下 bypassPermissions），加 IS_SANDBOX=1 可过：
+# （claude CLI 拒绝 root 下 bypassPermissions），加 IS_SANDBOX=1 可过；
+# execenv 的 TestMigrateHermesTaskMemoriesFailureKeepsSource 在 root 下必挂
 IS_SANDBOX=1 /opt/go/bin/go test ./... -count=1
 # 前端
-pnpm install --no-frozen-lockfile
+pnpm install --frozen-lockfile        # 能冻结安装就不用重新生成锁文件
 cd apps/web && pnpm exec next typegen && pnpm exec tsc --noEmit
 cd ../packages/views && pnpm exec tsc --noEmit && pnpm exec vitest run locales/
 ```
@@ -113,21 +144,60 @@ Push 与 PR（开到 fork 自己的 main，不是 upstream）：
 git push fork sync/upstream-YYYYMMDD
 gh pr create --repo CUinspace233/multica --base main \
   --head sync/upstream-YYYYMMDD --title "sync upstream vX.Y.Z" --body "..."
+git checkout main      # 部署脚本会在 /opt/multica-src 里 reset --hard fork/main
 ```
 
+动了迁移时，部署前在演练库上跑一遍真实 runner（对 live 库只读，所有写入
+都在临时库；v0.16.0 同步时克隆库升级、空库全新安装、fork 迁移 down → up
+往返三步都过）：
+
+```bash
+pq() { docker exec multica-postgres-1 psql -U multica "$@"; }
+pq -d postgres -c "CREATE DATABASE mc_rehearsal_live;" -c "CREATE DATABASE mc_rehearsal_fresh;"
+docker exec multica-postgres-1 pg_dump -U multica -Fc multica \
+  | docker exec -i multica-postgres-1 pg_restore -U multica -d mc_rehearsal_live --no-owner --no-privileges
+(cd server && CGO_ENABLED=0 /opt/go/bin/go build -o /tmp/mc-rehearsal/migrate ./cmd/migrate)
+# DATABASE_URL 从 /opt/multica/.env 取并把库名换成演练库，不要打印出来
+docker run --rm --network multica_default --entrypoint /app/migrate \
+  -v /tmp/mc-rehearsal/migrate:/app/migrate:ro \
+  -v "$PWD/server/migrations:/app/migrations:ro" \
+  -e DATABASE_URL="$URL" -w /app multica-backend:dev up     # 两个库各跑一次
+pq -d mc_rehearsal_live -tAc "SELECT version FROM schema_migrations WHERE version ~ '^900';"
+pq -d postgres -c "DROP DATABASE mc_rehearsal_live;" -c "DROP DATABASE mc_rehearsal_fresh;"
+```
+
+PR 上的 CI 会真跑（Actions 已恢复，见第四节）。红了先看是不是 fork
+自己的文件引起的，再合并。
+
 PR 合并（merge，不用 squash/rebase）后，GitHub Actions
-（`deploy-selfhost.yml`）会自动 SSH 到服务器跑
-`multica-build-and-reload.sh` 重建镜像并重启 backend/frontend。
-手动等价操作：`sudo /opt/multica/bin/deploy.sh`。
+（`deploy-selfhost.yml`）会 SSH 到服务器跑
+`multica-build-and-reload.sh` 重建镜像并重启 backend/frontend，迁移在
+backend 启动时自动执行。**合并前先按第五节同步部署目录的 compose 模板**
+（自动部署用的就是那份副本）。手动等价操作：
+`sudo /opt/multica/bin/deploy.sh`。
+
+**Deploy selfhost 需要手动批准**：2026-12-07 起 `selfhost` 环境加了
+required reviewer（CUinspace233），合并后的 run 会停在 waiting，要到
+Actions → 该 run → Review deployments 里点批准才开始。注意两点：
+
+- 这个 workflow 的并发组是 `selfhost-deploy`、`cancel-in-progress: false`，
+  同一时刻只允许一个 run 处于 waiting / running。如果有旧 run 一直没人
+  批准，新 run 会永远 pending。合并前先看有没有残留：
+  `gh run list --workflow deploy-selfhost.yml --limit 5`，把过时的
+  waiting / pending run 取消掉（`gh run cancel <id>`）。
+- 部署脚本执行时才 `reset --hard fork/main`，所以批准一个旧 run 部署的
+  也是当时的 main，不是那个 run 自己的 commit。
 
 ### 数据库注意
 
-- 2001/2002 用 `IF NOT EXISTS` 幂等；旧库 `schema_migrations` 里残留的
-  134/135/225/227/273/275/433/434/435 历史编号无害。
-- upstream 的 134（DROP CONSTRAINT IF EXISTS + ADD）与 135
-  （CREATE INDEX CONCURRENTLY IF NOT EXISTS）重放安全，fresh 编号会
-  在下次部署时自动补录，无需手工 SQL。（2026-12-07 v0.14.0 部署实测：
-  134/135/2001/2002 全部自动落地。）
+- 90001–90004 用 `IF NOT EXISTS` 幂等；旧库 `schema_migrations` 里残留的
+  134/135/225/227/273/275/433/434/435/2001/2002 历史编号无害。
+- 90002 会删掉 `runtime_allowlist_created_by_fkey`：早期迁移建了外键，
+  upstream 现在禁止迁移带外键。没有代码会硬删除用户（账号删除是软删除
+  `user.deleted_at`），所以 `created_by` 不会悬空。
+- 2026-12-16 在 live 库的克隆上演练过 v0.14.0 → v0.16.0：upstream
+  763–832 和 fork 90001–90004 全部自动落地，数据无损；空库全新安装
+  860 个迁移 3 秒跑完；fork 四个迁移 down → up 往返正常。
 - 万一未来某个 upstream 迁移在旧库上重放失败（改号场景）：
   内容已通过旧编号应用过的，手工往 `schema_migrations` 插一行该版本号
   即可跳过。
@@ -135,11 +205,11 @@ PR 合并（merge，不用 squash/rebase）后，GitHub Actions
 ### 构建资源（2026-12-07 实测）
 
 本机构建器是 7.6GB 内存 VPS。v0.14.0 起 `next build` 的类型检查超过
-Node 的 cgroup 派生默认堆，`Dockerfile.web` builder stage 用
-`NODE_OPTIONS=--max-old-space-size=5120` 显式放宽；同时宿主机挂了
-4GB 构建 swap（`/swapfile-build`，已写入 fstab）。构建前若系统可用
-内存 + swap 不足 ~9GB 会再 OOM（特征：`Failed to type check` +
-`Ineffective mark-compacts near heap limit`）。
+Node 的 cgroup 派生默认堆。现在由 upstream 自己的 `Dockerfile.web`
+（`RUN NODE_OPTIONS=--max-old-space-size=6144 ...`）解决，fork 不再改
+这个文件；宿主机保留 4GB 构建 swap（`/swapfile-build`，已写入 fstab）。
+构建前若系统可用内存 + swap 不足 ~9GB 会再 OOM（特征：
+`Failed to type check` + `Ineffective mark-compacts near heap limit`）。
 
 注意 deploy.sh 会 `git reset --hard fork/main`，任何本地改动必须
 **先 push 到 fork main 再跑 deploy.sh**，否则会被冲掉。
@@ -151,20 +221,26 @@ push 分支 + 开 PR 到 fork；冲突时 abort 并生成报告
 `/tmp/multica-sync-report-YYYYMMDD.md`。它不做任何冲突解决——按本文档
 第三节手工处理。
 
-### 已知平台问题（2026-12-07）
+### 已知平台问题
 
-GitHub 已将本仓库的 Actions 整体挂起（手动 dispatch 报
-`HTTP 422: Actions has been disabled for this repository`），因此
-PR 合并后 `Deploy selfhost` 不会自动跑，schedule CI 也自 10-22 停了。
-需在 Settings → Actions 重新启用；在那之前合并 PR 后手动跑
+2026-12-07 上午 GitHub 曾把本仓库的 Actions 整体挂起（手动 dispatch 报
+`HTTP 422: Actions has been disabled for this repository`，schedule CI
+自 10-22 停跑）。**当天下午已恢复**：12 月以来有 12 次运行记录，
+push 会触发 CI，fork main 上的 CI 是绿的。合并 sync PR 不再需要手动跑
+deploy.sh，但 Deploy run 要批准（见第三节的部署说明）。如果将来 Actions
+又被挂起，在 Settings → Actions 重新启用，在那之前合并后手动跑
 `sudo /opt/multica/bin/deploy.sh`。
 
 ## 五、部署目录的 compose 模板（2026-12-07 教训）
 
 `/opt/multica/docker-compose.selfhost.yml` 是源码模板的**部署副本**，
-`deploy.sh` 不会自动同步它。v0.14.0 升级时副本还停在 8 月版本，导致
-`MULTICA_WEIXIN_SECRET_KEY` 等新变量不透传（容器里 env 缺失，集成永远
-"disabled"，即使 .env 已配置）。每次同步后手动同步模板：
+`deploy.sh` 和自动部署都**不会**同步它，但 reload 用的就是这份副本。
+v0.14.0 升级时副本还停在 8 月版本，导致 `MULTICA_WEIXIN_SECRET_KEY` 等
+新变量不透传（容器里 env 缺失，集成永远"disabled"，即使 .env 已配置）。
+每次同步后手动同步模板。模板只多了几行透传时，直接把那几行加进副本即可
+（2026-12-16 同步 v0.16.0：只加了 `MULTICA_CLOUD_SERVICE_TOKEN` 一行，
+改前先 `cp` 备份，改后用 `docker compose -f docker-compose.selfhost.yml
+config -q` 验证）；差异大时整体覆盖再补回 redis 块：
 
 ```bash
 cp /opt/multica-src/docker-compose.selfhost.yml /opt/multica/docker-compose.selfhost.yml

@@ -1,5 +1,6 @@
 -- Multica self-host enterprise fork (CUinspace233/multica)
 -- Runtime-mutable email / domain allowlist for the signup gate.
+-- Fork migration numbering: see 90001_user_is_admin_and_disabled.up.sql.
 --
 -- Multica's signup gate (server/internal/handler/auth.go:checkSignupAllowed)
 -- previously read ALLOWED_EMAILS / ALLOWED_EMAIL_DOMAINS only at process
@@ -20,24 +21,31 @@
 -- stored lowercased; the admin handler normalizes before insert so case
 -- differences never produce duplicate rows.
 --
--- FORK MIGRATION NUMBERING RULE: fork-owned migrations live in the 2000+
--- range (see 2001_user_is_admin_and_disabled.up.sql). This migration was
--- previously renumbered 166 → 227 → 275 → 435 → 2002 across the 2026-07-12
--- through 2026-12-03 syncs; CREATE TABLE IF NOT EXISTS makes the rerun
--- idempotent on databases that already applied it under an older prefix.
+-- This migration was previously numbered 166 → 227 → 275 → 435 → 2002. CREATE
+-- TABLE IF NOT EXISTS keeps the re-run a no-op on databases that already
+-- applied an older number.
+--
+-- created_by has no foreign key. Upstream migrations carry no foreign keys
+-- from 114 on (TestMigrationsNoForeignKeysOrCascades): relationships are
+-- enforced in application code. No code path hard-deletes a user — account
+-- deletion is soft (user.deleted_at) — so the column cannot dangle. Earlier
+-- versions of this migration did create a foreign key with ON DELETE SET
+-- NULL, so the constraint is dropped here to make existing databases match
+-- fresh installs.
 
 CREATE TABLE IF NOT EXISTS runtime_allowlist (
     kind        TEXT        NOT NULL CHECK (kind IN ('email', 'domain')),
     value       TEXT        NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    created_by  UUID        REFERENCES "user"(id) ON DELETE SET NULL,
+    created_by  UUID,
     PRIMARY KEY (kind, value)
 );
 
+ALTER TABLE runtime_allowlist
+    DROP CONSTRAINT IF EXISTS runtime_allowlist_created_by_fkey;
+
 -- `created_by` is nullable so seed-from-env rows (which have no human
--- attribution) fit. The index speeds the admin UI's "added by me" filter
--- once that exists; for now the table is small enough that the lookup is
--- sequential. Add it only if profiling justifies it.
+-- attribution) fit. Add an index on it only if profiling justifies it.
 
 COMMENT ON TABLE runtime_allowlist IS
     'Runtime-mutable signup allowlist. Cache-warmed into AdminAllowlistHandler on startup; mirrored back here on Add/Remove.';

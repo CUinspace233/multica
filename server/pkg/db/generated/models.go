@@ -2351,8 +2351,6 @@ type User struct {
 	ProfileDescription      string             `json:"profile_description"`
 	// User-preferred IANA timezone for report rendering (Viewing tz). NULL means "use the browser-detected tz at render time". Affects dashboards, charts, and any "today" label shown to this user. Does not affect data materialisation — all rollups remain in UTC.
 	Timezone              pgtype.Text        `json:"timezone"`
-	IsAdmin               bool               `json:"is_admin"`
-	DisabledAt            pgtype.Timestamptz `json:"disabled_at"`
 	WhatsNewSeenVersion   pgtype.Text        `json:"whats_new_seen_version"`
 	StarPromptShownCount  int32              `json:"star_prompt_shown_count"`
 	StarPromptLastShownAt pgtype.Timestamptz `json:"star_prompt_last_shown_at"`
@@ -2362,6 +2360,8 @@ type User struct {
 	GithubLogin           pgtype.Text        `json:"github_login"`
 	GitName               pgtype.Text        `json:"git_name"`
 	GitEmail              pgtype.Text        `json:"git_email"`
+	IsAdmin               bool               `json:"is_admin"`
+	DisabledAt            pgtype.Timestamptz `json:"disabled_at"`
 }
 
 type UserComposioConnection struct {

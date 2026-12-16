@@ -12,7 +12,7 @@ import (
 )
 
 const adminSearchUsers = `-- name: AdminSearchUsers :many
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, is_admin, disabled_at, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, is_admin, disabled_at FROM "user"
 WHERE name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%'
 ORDER BY created_at DESC
 LIMIT $2
@@ -49,8 +49,6 @@ func (q *Queries) AdminSearchUsers(ctx context.Context, arg AdminSearchUsersPara
 			&i.Language,
 			&i.ProfileDescription,
 			&i.Timezone,
-			&i.IsAdmin,
-			&i.DisabledAt,
 			&i.WhatsNewSeenVersion,
 			&i.StarPromptShownCount,
 			&i.StarPromptLastShownAt,
@@ -60,6 +58,8 @@ func (q *Queries) AdminSearchUsers(ctx context.Context, arg AdminSearchUsersPara
 			&i.GithubLogin,
 			&i.GitName,
 			&i.GitEmail,
+			&i.IsAdmin,
+			&i.DisabledAt,
 		); err != nil {
 			return nil, err
 		}
@@ -159,7 +159,7 @@ func (q *Queries) DeleteAllowlistEntry(ctx context.Context, arg DeleteAllowlistE
 }
 
 const getUserByIDAdmin = `-- name: GetUserByIDAdmin :one
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, is_admin, disabled_at, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, is_admin, disabled_at FROM "user"
 WHERE id = $1
 `
 
@@ -183,8 +183,6 @@ func (q *Queries) GetUserByIDAdmin(ctx context.Context, id pgtype.UUID) (User, e
 		&i.Language,
 		&i.ProfileDescription,
 		&i.Timezone,
-		&i.IsAdmin,
-		&i.DisabledAt,
 		&i.WhatsNewSeenVersion,
 		&i.StarPromptShownCount,
 		&i.StarPromptLastShownAt,
@@ -194,6 +192,8 @@ func (q *Queries) GetUserByIDAdmin(ctx context.Context, id pgtype.UUID) (User, e
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.IsAdmin,
+		&i.DisabledAt,
 	)
 	return i, err
 }
@@ -271,7 +271,7 @@ func (q *Queries) ListAllRuntimesAdmin(ctx context.Context, arg ListAllRuntimesA
 const listAllUsersAdmin = `-- name: ListAllUsersAdmin :many
 
 
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, is_admin, disabled_at, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, is_admin, disabled_at FROM "user"
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -324,8 +324,6 @@ func (q *Queries) ListAllUsersAdmin(ctx context.Context, arg ListAllUsersAdminPa
 			&i.Language,
 			&i.ProfileDescription,
 			&i.Timezone,
-			&i.IsAdmin,
-			&i.DisabledAt,
 			&i.WhatsNewSeenVersion,
 			&i.StarPromptShownCount,
 			&i.StarPromptLastShownAt,
@@ -335,6 +333,8 @@ func (q *Queries) ListAllUsersAdmin(ctx context.Context, arg ListAllUsersAdminPa
 			&i.GithubLogin,
 			&i.GitName,
 			&i.GitEmail,
+			&i.IsAdmin,
+			&i.DisabledAt,
 		); err != nil {
 			return nil, err
 		}
@@ -471,7 +471,7 @@ UPDATE "user" SET
     is_admin = $2,
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, is_admin, disabled_at, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, is_admin, disabled_at
 `
 
 type SetUserAdminParams struct {
@@ -501,8 +501,6 @@ func (q *Queries) SetUserAdmin(ctx context.Context, arg SetUserAdminParams) (Use
 		&i.Language,
 		&i.ProfileDescription,
 		&i.Timezone,
-		&i.IsAdmin,
-		&i.DisabledAt,
 		&i.WhatsNewSeenVersion,
 		&i.StarPromptShownCount,
 		&i.StarPromptLastShownAt,
@@ -512,6 +510,8 @@ func (q *Queries) SetUserAdmin(ctx context.Context, arg SetUserAdminParams) (Use
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.IsAdmin,
+		&i.DisabledAt,
 	)
 	return i, err
 }
@@ -521,7 +521,7 @@ UPDATE "user" SET
     disabled_at = CASE WHEN $2 THEN now() ELSE NULL END,
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, is_admin, disabled_at, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, is_admin, disabled_at
 `
 
 type SetUserDisabledParams struct {
@@ -552,8 +552,6 @@ func (q *Queries) SetUserDisabled(ctx context.Context, arg SetUserDisabledParams
 		&i.Language,
 		&i.ProfileDescription,
 		&i.Timezone,
-		&i.IsAdmin,
-		&i.DisabledAt,
 		&i.WhatsNewSeenVersion,
 		&i.StarPromptShownCount,
 		&i.StarPromptLastShownAt,
@@ -563,6 +561,8 @@ func (q *Queries) SetUserDisabled(ctx context.Context, arg SetUserDisabledParams
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.IsAdmin,
+		&i.DisabledAt,
 	)
 	return i, err
 }
