@@ -76,6 +76,7 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 | `server/internal/middleware/auth.go` | `Auth` 函数里的 disabled 拒绝块，加一行 `r = r.WithContext(context.WithValue(r.Context(), claimsContextKey{}, claims))`。辅助函数已移到 fork 自己的 `claims_fork.go`——不要再往本文件末尾追加，upstream 也在文件末尾追加，必然冲突（2026-12-16 实际发生） |
 | `server/cmd/migrate/main.go` | `concurrentIndexCleanups` map **末尾**的 90003 / 90004 两行（upstream 在 map 开头插入新条目，互不相扰）。fork 新增任何 `CREATE INDEX CONCURRENTLY` 迁移都必须在这里登记，否则 `TestEveryConcurrentUpBuildHasCleanup` 会挂 |
 | `server/internal/handler/workspace_delete_manifest_test.go` | `"runtime_allowlist": workspaceDeleteKeep` 一行 |
+| `server/cmd/server/private_project_routes_test.go` | `routeParamsOutsideProjects` map 末尾的 `users/{id}` 一行。upstream 用这个测试清点所有路由参数：fork 新增任何带路径参数的接口都要在这里（或 `projectScopedRouteParams`）归类，否则 CI 的 backend-tests 挂 |
 | `packages/core/types/workspace.ts` | `User.is_admin?/disabled?/disabled_at?` 三字段 |
 | `packages/core/workspace/queries.ts` | `workspaceListOptions` 的 `staleTime` + `placeholderData`（防列表缓存清空闪屏，约 10 行） |
 | `packages/views/layout/account-menu.tsx` | ShieldCheck import + `{user?.is_admin && (...)}` 菜单项（约 15 行） |
@@ -132,6 +133,14 @@ IS_SANDBOX=1 /opt/go/bin/go test ./internal/migrations/ ./cmd/migrate/ \
 # （claude CLI 拒绝 root 下 bypassPermissions），加 IS_SANDBOX=1 可过；
 # execenv 的 TestMigrateHermesTaskMemoriesFailureKeepsSource 在 root 下必挂
 IS_SANDBOX=1 /opt/go/bin/go test ./... -count=1
+# 带数据库的测试在没设 DATABASE_URL 时会被静默跳过，本地全绿不代表 CI 会绿
+# （2026-12-16 就这样漏了一个路由清点测试）。本机跑法：postgres 端口没发布到
+# 宿主机，先起一个只绑 127.0.0.1 的临时转发，再用仓库根 .env 里的
+# DATABASE_URL——它必须指向 multica_test，不是生产库：
+socat TCP-LISTEN:5432,bind=127.0.0.1,reuseaddr,fork TCP:<postgres 容器 IP>:5432 &
+export DATABASE_URL="$(grep -E '^DATABASE_URL=' .env | cut -d= -f2-)"
+(cd server && /opt/go/bin/go run ./cmd/migrate up)      # 先把测试库迁到当前版本
+IS_SANDBOX=1 /opt/go/bin/go test ./... -count=1         # 跑完 kill 掉 socat
 # 前端
 pnpm install --frozen-lockfile        # 能冻结安装就不用重新生成锁文件
 cd apps/web && pnpm exec next typegen && pnpm exec tsc --noEmit

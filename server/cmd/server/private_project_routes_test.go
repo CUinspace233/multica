@@ -138,6 +138,11 @@ var routeParamsOutsideProjects = map[string]outsideProjectParam{
 	"install/{sessionId}":            {why: "an integration install session"},
 	"logins/{loginId}":               {why: "a Weixin login session"},
 	"w/{slug}":                       {why: "a workspace slug for the public MCP gateway"},
+
+	// Enterprise fork (CUinspace233/multica): /api/admin/users/{id}. A user is
+	// a global account, never an object inside a project. Kept last so upstream's
+	// additions above do not conflict.
+	"users/{id}": {why: "a global user account, managed by instance superusers"},
 }
 
 // routePrefixesNotProbed are route trees a member session cannot probe, each
