@@ -1,17 +1,15 @@
 {
   "title": "Administración",
   "page_title": "Administración de la instancia",
-  "page_subtitle": "Gestiona usuarios, espacios de trabajo, runtimes de daemon y la lista de permitidos de registro en esta instancia.",
+  "page_subtitle": "Gestiona usuarios, espacios de trabajo y runtimes de daemon en esta instancia.",
   "back_to_workspaces": "Volver a los espacios de trabajo",
   "groups": {
-    "identity": "Instancia",
-    "access": "Control de acceso"
+    "identity": "Instancia"
   },
   "tabs": {
     "users": "Usuarios",
     "workspaces": "Espacios de trabajo",
-    "runtimes": "Runtimes",
-    "access": "Acceso"
+    "runtimes": "Runtimes"
   },
   "status": {
     "instance": "Instancia",
@@ -19,11 +17,9 @@
     "signup": "Registro",
     "signup_open": "Abierto",
     "signup_closed": "Cerrado",
-    "allowlist": "Lista de permitidos",
     "runtimes": "Runtimes",
     "last_action": "Última acción de administración",
     "last_action_never": "nunca",
-    "allowlist_counts": "{{emails}} correos · {{domains}} dominios",
     "runtimes_counts": "{{online}} en línea / {{total}} en total"
   },
   "users": {
@@ -69,27 +65,5 @@
     "owner": "Propietario",
     "last_seen": "Última actividad",
     "last_seen_never": "nunca"
-  },
-  "access": {
-    "emails_title": "Correos permitidos",
-    "emails_desc": "Las direcciones de esta lista pueden iniciar sesión incluso con el registro cerrado.",
-    "domains_title": "Dominios de correo permitidos",
-    "domains_desc": "Cualquiera con un correo de estos dominios puede iniciar sesión.",
-    "email_placeholder": "alice@acme.com",
-    "domain_placeholder": "acme.com",
-    "add_email": "Añadir correo",
-    "add_domain": "Añadir dominio",
-    "no_emails": "No hay correos específicos en la lista.",
-    "no_domains": "No hay lista de dominios. Cualquiera puede registrarse si el registro está abierto.",
-    "invalid_email": "Eso no parece una dirección de correo.",
-    "invalid_domain": "Eso no parece un dominio (prueba acme.com).",
-    "toast_added_email": "Correo añadido",
-    "toast_added_domain": "Dominio añadido",
-    "toast_removed": "Eliminado",
-    "toast_failed": "La acción falló",
-    "lockout_title": "Lista de permitidos vacía",
-    "lockout_description": "Eliminar la última entrada bloqueará a todos excepto a las cuentas existentes. ¿Continuar?",
-    "lockout_confirm": "Vaciar lista",
-    "remove_aria": "Quitar {{value}}"
   }
 }

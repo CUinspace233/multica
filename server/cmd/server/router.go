@@ -479,37 +479,6 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 	cfSigner := auth.NewCloudFrontSignerFromEnv()
 	origins := allowedOrigins()
 
-	// Enterprise fork (CUinspace233/multica): warm the allowlist cache
-	// before handler.New so the signup gate sees the runtime-mutable
-	// state on the very first /auth/send-code. If the table is empty we
-	// seed it from the env vars so the previous behavior is preserved
-	// across the upgrade. A nil ctx is impossible here — we use context.
-	startCtx := context.Background()
-	allowlistH := &handler.AdminAllowlistHandler{Queries: queries}
-	// Skip the warm-up when no DB pool is wired (TestMain passes nil to
-	// assert router-level behavior without the integration fixture).
-	// Without this guard, queries.CountAllowlistByKind panics on the
-	// nil db and the test fails before its assertions run. Production
-	// callers (cmd/server/main.go) always pass a real pool, so the
-	// skip is invisible there — the signup gate still uses env vars
-	// when the table is empty/unreachable, matching pre-fork behavior.
-	if pool != nil {
-		allowlistCounts, _ := queries.CountAllowlistByKind(startCtx)
-		if len(allowlistCounts) == 0 {
-			if err := allowlistH.SeedFromEnv(startCtx,
-				splitAndTrim(os.Getenv("ALLOWED_EMAILS")),
-				splitAndTrim(os.Getenv("ALLOWED_EMAIL_DOMAINS")),
-			); err != nil {
-				slog.Warn("allowlist seed failed; falling back to env-only signup gate", "err", err)
-				_ = allowlistH.Load(startCtx)
-			}
-		} else {
-			if err := allowlistH.Load(startCtx); err != nil {
-				slog.Warn("allowlist load failed; falling back to env-only signup gate", "err", err)
-			}
-		}
-	}
-
 	signupConfig := handler.Config{
 		AllowSignup:                    os.Getenv("ALLOW_SIGNUP") != "false",
 		AllowedEmails:                  splitAndTrim(os.Getenv("ALLOWED_EMAILS")),
@@ -537,7 +506,6 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		GitExtraCACerts:                gitca.Load(slog.Default()),
 	}
 	h := handler.New(queries, pool, hub, bus, emailSvc, store, cfSigner, analyticsClient, signupConfig, daemonHub)
-h.Allowlist = allowlistH
 	invitationRateLimits := handler.DefaultInvitationRateLimits()
 	invitationRateLimits.Actor.Limit = envNonNegativeInt("RATE_LIMIT_INVITATION_ACTOR_10M", invitationRateLimits.Actor.Limit)
 	invitationRateLimits.Workspace.Limit = envNonNegativeInt("RATE_LIMIT_INVITATION_WORKSPACE_24H", invitationRateLimits.Workspace.Limit)
@@ -2012,43 +1980,41 @@ h.Allowlist = allowlistH
 		r.Use(middleware.Auth(queries, patCache, cfSigner))
 		r.Use(middleware.RefreshCloudFrontCookies(cfSigner))
 
-	// --- Enterprise fork (CUinspace233/multica): global admin surface.
-	// Mounted AFTER middleware.Auth so RequireSuperuser can read the
-	// is_admin claim off the JWT context. The handlers themselves
-	// are constructed once at startup and reused for every request.
-	adminUsersH := &handler.AdminUsersHandler{Queries: queries}
-	adminWorkspacesH := &handler.AdminWorkspacesHandler{Queries: queries}
-	adminRuntimesH := &handler.AdminRuntimesHandler{Queries: queries}
-	adminAllowlistH := allowlistH
-	adminInstanceH := &handler.AdminInstanceHandler{
-		Queries:      queries,
-		StartTime:    time.Now(),
-		InstanceName: strings.TrimSpace(os.Getenv("MULTICA_INSTANCE_NAME")),
-		SignupOpen:   signupConfig.AllowSignup,
-		Allowlist:    adminAllowlistH,
-	}
-	r.Route("/api/admin", func(r chi.Router) {
-		r.Use(handler.RequireSuperuser)
-		r.Get("/instance", adminInstanceH.Get)
-		r.Get("/users", adminUsersH.List)
-		r.Get("/users/{id}", adminUsersH.Get)
-		r.Post("/users/{id}/admin", adminUsersH.SetAdmin)
-		r.Post("/users/{id}/disabled", adminUsersH.SetDisabled)
-		r.Get("/workspaces", adminWorkspacesH.List)
-		r.Get("/runtimes", adminRuntimesH.List)
-		r.Get("/allowlist", adminAllowlistH.List)
-		r.Post("/allowlist", adminAllowlistH.Add)
-		r.Delete("/allowlist", adminAllowlistH.Remove)
-	})
+		// --- Enterprise fork (CUinspace233/multica): global admin surface.
+		// Mounted AFTER middleware.Auth so RequireSuperuser can read the
+		// is_admin claim off the JWT context. The handlers themselves
+		// are constructed once at startup and reused for every request.
+		adminUsersH := &handler.AdminUsersHandler{Queries: queries}
+		adminWorkspacesH := &handler.AdminWorkspacesHandler{Queries: queries}
+		adminRuntimesH := &handler.AdminRuntimesHandler{Queries: queries}
+		adminInstanceH := &handler.AdminInstanceHandler{
+			Queries:      queries,
+			StartTime:    time.Now(),
+			InstanceName: strings.TrimSpace(os.Getenv("MULTICA_INSTANCE_NAME")),
+			// "Open" means anyone can register. With an email or domain list
+			// configured, registration is limited to those lists and invitations.
+			SignupOpen: signupConfig.AllowSignup &&
+				len(signupConfig.AllowedEmails) == 0 && len(signupConfig.AllowedEmailDomains) == 0,
+		}
+		r.Route("/api/admin", func(r chi.Router) {
+			r.Use(handler.RequireSuperuser)
+			r.Get("/instance", adminInstanceH.Get)
+			r.Get("/users", adminUsersH.List)
+			r.Get("/users/{id}", adminUsersH.Get)
+			r.Post("/users/{id}/admin", adminUsersH.SetAdmin)
+			r.Post("/users/{id}/disabled", adminUsersH.SetDisabled)
+			r.Get("/workspaces", adminWorkspacesH.List)
+			r.Get("/runtimes", adminRuntimesH.List)
+		})
 
-	// Plugin Action API. Called by the HOST PAGE on the signed-in user's
-	// session after a surface asks for something over the postMessage
-	// bridge — the iframe holds no credential and never reaches these
-	// directly. Which installation is speaking arrives in a header the
-	// host sets; the workspace is derived from that installation rather
-	// than trusted from the client, and membership is then checked
-	// against it. Sits in the user-scoped group for that reason: there is
-	// no workspace in the path to gate on.
+		// Plugin Action API. Called by the HOST PAGE on the signed-in user's
+		// session after a surface asks for something over the postMessage
+		// bridge — the iframe holds no credential and never reaches these
+		// directly. Which installation is speaking arrives in a header the
+		// host sets; the workspace is derived from that installation rather
+		// than trusted from the client, and membership is then checked
+		// against it. Sits in the user-scoped group for that reason: there is
+		// no workspace in the path to gate on.
 		// --- User-scoped routes (no workspace context required) ---
 		r.Get("/api/theme-store/themes", h.ListStoreThemes)
 		r.Get("/api/theme-store/themes/{themeId}/package", h.GetStoreThemePackage)

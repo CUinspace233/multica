@@ -104,60 +104,6 @@ func (q *Queries) CountAllWorkspaces(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
-const countAllowlistByKind = `-- name: CountAllowlistByKind :many
-SELECT kind, count(*) AS n
-FROM runtime_allowlist
-GROUP BY kind
-`
-
-type CountAllowlistByKindRow struct {
-	Kind string `json:"kind"`
-	N    int64  `json:"n"`
-}
-
-func (q *Queries) CountAllowlistByKind(ctx context.Context) ([]CountAllowlistByKindRow, error) {
-	rows, err := q.db.Query(ctx, countAllowlistByKind)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CountAllowlistByKindRow{}
-	for rows.Next() {
-		var i CountAllowlistByKindRow
-		if err := rows.Scan(&i.Kind, &i.N); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const deleteAllowlistEntry = `-- name: DeleteAllowlistEntry :one
-DELETE FROM runtime_allowlist
-WHERE kind = $1 AND value = $2
-RETURNING kind, value
-`
-
-type DeleteAllowlistEntryParams struct {
-	Kind  string `json:"kind"`
-	Value string `json:"value"`
-}
-
-type DeleteAllowlistEntryRow struct {
-	Kind  string `json:"kind"`
-	Value string `json:"value"`
-}
-
-func (q *Queries) DeleteAllowlistEntry(ctx context.Context, arg DeleteAllowlistEntryParams) (DeleteAllowlistEntryRow, error) {
-	row := q.db.QueryRow(ctx, deleteAllowlistEntry, arg.Kind, arg.Value)
-	var i DeleteAllowlistEntryRow
-	err := row.Scan(&i.Kind, &i.Value)
-	return i, err
-}
-
 const getUserByIDAdmin = `-- name: GetUserByIDAdmin :one
 SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, is_admin, disabled_at FROM "user"
 WHERE id = $1
@@ -290,8 +236,8 @@ type ListAllUsersAdminParams struct {
 // syncs. Run `make sqlc` (CI pins sqlc v1.31.1) to regenerate
 // pkg/db/generated/admin.sql.go.
 //
-// Schema prerequisites come from the fork migrations 2001 (user.is_admin /
-// user.disabled_at) and 2002 (runtime_allowlist).
+// Schema prerequisites come from fork migration 90001 (user.is_admin /
+// user.disabled_at).
 // =============================================================================
 // -----------------------------------------------------------------------------
 // Users
@@ -412,60 +358,6 @@ func (q *Queries) ListAllWorkspacesAdmin(ctx context.Context, arg ListAllWorkspa
 	return items, nil
 }
 
-const listAllowlistEntries = `-- name: ListAllowlistEntries :many
-
-SELECT kind, value, created_at, created_by
-FROM runtime_allowlist
-ORDER BY kind, value
-`
-
-// -----------------------------------------------------------------------------
-// Signup allowlist (runtime-mutable; mirrors AdminAllowlistHandler cache)
-// -----------------------------------------------------------------------------
-func (q *Queries) ListAllowlistEntries(ctx context.Context) ([]RuntimeAllowlist, error) {
-	rows, err := q.db.Query(ctx, listAllowlistEntries)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []RuntimeAllowlist{}
-	for rows.Next() {
-		var i RuntimeAllowlist
-		if err := rows.Scan(
-			&i.Kind,
-			&i.Value,
-			&i.CreatedAt,
-			&i.CreatedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const seedAllowlistFromEnv = `-- name: SeedAllowlistFromEnv :exec
-INSERT INTO runtime_allowlist (kind, value, created_by)
-VALUES ($1, $2, NULL)
-ON CONFLICT (kind, value) DO NOTHING
-`
-
-type SeedAllowlistFromEnvParams struct {
-	Kind  string `json:"kind"`
-	Value string `json:"value"`
-}
-
-// Idempotent: inserts each (kind, value) pair, skipping on conflict.
-// Used at process startup if the runtime_allowlist table is empty so the
-// previous env-driven behavior carries forward across the upgrade.
-func (q *Queries) SeedAllowlistFromEnv(ctx context.Context, arg SeedAllowlistFromEnvParams) error {
-	_, err := q.db.Exec(ctx, seedAllowlistFromEnv, arg.Kind, arg.Value)
-	return err
-}
-
 const setUserAdmin = `-- name: SetUserAdmin :one
 UPDATE "user" SET
     is_admin = $2,
@@ -563,31 +455,6 @@ func (q *Queries) SetUserDisabled(ctx context.Context, arg SetUserDisabledParams
 		&i.GitEmail,
 		&i.IsAdmin,
 		&i.DisabledAt,
-	)
-	return i, err
-}
-
-const upsertAllowlistEntry = `-- name: UpsertAllowlistEntry :one
-INSERT INTO runtime_allowlist (kind, value, created_by)
-VALUES ($1, $2, $3)
-ON CONFLICT (kind, value) DO NOTHING
-RETURNING kind, value, created_at, created_by
-`
-
-type UpsertAllowlistEntryParams struct {
-	Kind      string      `json:"kind"`
-	Value     string      `json:"value"`
-	CreatedBy pgtype.UUID `json:"created_by"`
-}
-
-func (q *Queries) UpsertAllowlistEntry(ctx context.Context, arg UpsertAllowlistEntryParams) (RuntimeAllowlist, error) {
-	row := q.db.QueryRow(ctx, upsertAllowlistEntry, arg.Kind, arg.Value, arg.CreatedBy)
-	var i RuntimeAllowlist
-	err := row.Scan(
-		&i.Kind,
-		&i.Value,
-		&i.CreatedAt,
-		&i.CreatedBy,
 	)
 	return i, err
 }

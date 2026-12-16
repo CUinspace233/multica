@@ -2,15 +2,13 @@
 // the admin tabs. Surfaces instance identity + the numbers an operator
 // scans for ("is the system healthy?") before they touch anything.
 //
-// Numbers read like `instance · uptime · signup · allowlist · runtimes · last
-// admin action`. `ml-auto` pushes the last item right so the strip reads
-// as a control-panel header instead of a footer.
+// Numbers read like `instance · uptime · signup · runtimes · last admin
+// action`. `ml-auto` pushes the last item right so the strip reads as a
+// control-panel header instead of a footer.
 //
 // A client component so its labels go through useT(): the repo has no
 // server-side translation API, and lint rejects hardcoded JSX text. It reads
-// /api/admin/instance through the shared API client under the
-// ["admin", "instance"] query key, which the Access tab invalidates so the
-// allowlist counts follow its edits.
+// /api/admin/instance through the shared API client.
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
@@ -60,17 +58,6 @@ export function StatusStrip() {
             ? stats.signup_open
               ? t(($) => $.status.signup_open)
               : t(($) => $.status.signup_closed)
-            : "—"}
-        </span>
-      </span>
-      <span className="font-mono">
-        <span className="text-muted-foreground">{t(($) => $.status.allowlist)}</span>{" "}
-        <span className="text-foreground">
-          {stats
-            ? t(($) => $.status.allowlist_counts, {
-                emails: stats.allowlist_emails_count,
-                domains: stats.allowlist_domains_count,
-              })
             : "—"}
         </span>
       </span>

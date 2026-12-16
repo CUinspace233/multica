@@ -25,8 +25,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/analytics"
 	"github.com/multica-ai/multica/server/internal/auth"
 	"github.com/multica-ai/multica/server/internal/logger"
-	"github.com/multica-ai/multica/server/internal/middleware"
 	obsmetrics "github.com/multica-ai/multica/server/internal/metrics"
+	"github.com/multica-ai/multica/server/internal/middleware"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -345,28 +345,6 @@ func (h *Handler) checkSignupAllowed(ctx context.Context, email string, isNewUse
 	domain := ""
 	if at := strings.Index(email, "@"); at > 0 {
 		domain = email[at+1:]
-	}
-
-	// Enterprise fork (CUinspace233/multica): runtime-mutable allowlist
-	// takes precedence over the env-driven lists. The cache is the source of
-	// truth once it has been loaded — even if the env vars are still set,
-	// the operator's admin edits win. When the cache hasn't been loaded yet
-	// (e.g. before the first admin request), fall through to the env logic
-	// below so the pre-upgrade behavior carries forward.
-	if h.Allowlist != nil {
-		if hit, ok := h.Allowlist.Has(email); ok && hit {
-			return nil
-		}
-		if hit, ok := h.Allowlist.HasDomain(domain); ok && hit {
-			return nil
-		}
-		// Cache loaded but empty: this is "DB-driven closed mode" — even
-		// if env vars are still set, an empty DB means the operator wants
-		// no one new. Reflect that by blocking unless the general signup
-		// flag is on.
-		if h.Allowlist.HasAny() {
-			return ErrSignupProhibited
-		}
 	}
 
 	// 1. explicit email allowlist always wins

@@ -1,17 +1,15 @@
 {
   "title": "Администрирование",
   "page_title": "Администрирование инстанса",
-  "page_subtitle": "Управление пользователями, рабочими пространствами, демонами-рантаймами и списком допуска регистрации на этом инстансе.",
+  "page_subtitle": "Управление пользователями, рабочими пространствами и демонами-рантаймами на этом инстансе.",
   "back_to_workspaces": "Назад к рабочим пространствам",
   "groups": {
-    "identity": "Инстанс",
-    "access": "Управление доступом"
+    "identity": "Инстанс"
   },
   "tabs": {
     "users": "Пользователи",
     "workspaces": "Рабочие пространства",
-    "runtimes": "Рантаймы",
-    "access": "Доступ"
+    "runtimes": "Рантаймы"
   },
   "status": {
     "instance": "Инстанс",
@@ -19,11 +17,9 @@
     "signup": "Регистрация",
     "signup_open": "Открыта",
     "signup_closed": "Закрыта",
-    "allowlist": "Список допуска",
     "runtimes": "Рантаймы",
     "last_action": "Последнее действие администратора",
     "last_action_never": "никогда",
-    "allowlist_counts": "писем: {{emails}} · доменов: {{domains}}",
     "runtimes_counts": "онлайн {{online}} / всего {{total}}"
   },
   "users": {
@@ -73,27 +69,5 @@
     "owner": "Владелец",
     "last_seen": "Последняя активность",
     "last_seen_never": "никогда"
-  },
-  "access": {
-    "emails_title": "Разрешённые email",
-    "emails_desc": "Адреса из этого списка могут входить даже при закрытой регистрации.",
-    "domains_title": "Разрешённые домены email",
-    "domains_desc": "Любой с email на одном из этих доменов может входить.",
-    "email_placeholder": "alice@acme.com",
-    "domain_placeholder": "acme.com",
-    "add_email": "Добавить email",
-    "add_domain": "Добавить домен",
-    "no_emails": "Отдельных разрешённых email нет.",
-    "no_domains": "Списка доменов нет. Если регистрация открыта, зарегистрироваться может любой.",
-    "invalid_email": "Это не похоже на адрес электронной почты.",
-    "invalid_domain": "Это не похоже на домен (попробуйте acme.com).",
-    "toast_added_email": "Email добавлен",
-    "toast_added_domain": "Домен добавлен",
-    "toast_removed": "Удалено",
-    "toast_failed": "Действие не удалось",
-    "lockout_title": "Пустой список допуска",
-    "lockout_description": "Удаление последней записи заблокирует всех, кроме существующих аккаунтов. Продолжить?",
-    "lockout_confirm": "Очистить список",
-    "remove_aria": "Удалить {{value}}"
   }
 }

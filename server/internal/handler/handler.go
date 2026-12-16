@@ -395,12 +395,6 @@ type Handler struct {
 	// unless Slack is configured; GetChatChannelHistory then reports "no channel
 	// integration". A future platform satisfies the same reader interface.
 	SlackHistory ChatChannelHistoryReader
-	// Allowlist is the enterprise-fork cache for the runtime-mutable
-	// signup allowlist. Set by cmd/server/router.go after handler.New; the
-	// signup gate (checkSignupAllowed) consults it before falling back to
-	// cfg.AllowedEmails / AllowedEmailDomains. Nil-safe — when unset, the
-	// env-driven behavior is preserved.
-	Allowlist *AdminAllowlistHandler
 	// WecomStore is the read/write handle over channel_installation rows scoped
 	// to channel_type='wecom'. Nil disables the wecom Web-UI endpoints (they
 	// return 403) and prevents boot from wiring the smart-bot supervisor.
