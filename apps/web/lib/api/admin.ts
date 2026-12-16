@@ -60,21 +60,10 @@ export interface AdminRuntime {
   created_at: string;
 }
 
-export type AllowlistKind = "email" | "domain";
-
-export interface AdminAllowlistEntry {
-  kind: AllowlistKind;
-  value: string;
-  created_at: string;
-  created_by?: string | null;
-}
-
 export interface AdminInstanceStats {
   instance_name: string;
   uptime_seconds: number;
   signup_open: boolean;
-  allowlist_emails_count: number;
-  allowlist_domains_count: number;
   runtimes_online: number;
   runtimes_total: number;
   last_admin_action_at: string | null;
@@ -139,35 +128,5 @@ export function listRuntimes(opts?: { limit?: number; offset?: number }) {
   const qs = params.toString();
   return request<{ runtimes: AdminRuntime[]; total: number }>(
     qs ? `/api/admin/runtimes?${qs}` : "/api/admin/runtimes"
-  );
-}
-
-/** List allowlist entries. */
-export function listAllowlist() {
-  return request<{ entries: AdminAllowlistEntry[]; total: number }>(
-    "/api/admin/allowlist"
-  );
-}
-
-/**
- * Add an entry to the runtime allowlist. Validation lives on the server
- * (mail.ParseAddress for emails, isValidDomain for domains) so a stale
- * client cannot smuggle malformed entries past the gate.
- */
-export function addAllowlistEntry(kind: AllowlistKind, value: string) {
-  return request<AdminAllowlistEntry>("/api/admin/allowlist", {
-    method: "POST",
-    body: JSON.stringify({ kind, value }),
-  });
-}
-
-/** Remove an entry. The cache mirrors immediately so signup attempts see it. */
-export function removeAllowlistEntry(kind: AllowlistKind, value: string) {
-  return request<{ kind: AllowlistKind; value: string }>(
-    "/api/admin/allowlist",
-    {
-      method: "DELETE",
-      body: JSON.stringify({ kind, value }),
-    }
   );
 }

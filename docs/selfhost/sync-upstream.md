@@ -54,10 +54,10 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 | `server/pkg/db/queries/admin.sql` | 全部 fork SQL 查询 |
 | `server/pkg/db/generated/admin.sql.go` | sqlc 生成物 |
 | `server/migrations/90001_user_is_admin_and_disabled.*` | user.is_admin / disabled_at（只加列） |
-| `server/migrations/90002_runtime_allowlist.*` | 注册允许名单表（无外键，并删掉旧库里遗留的外键） |
+| `server/migrations/90005_drop_runtime_allowlist.*` | 删除已下线的注册允许名单表（见第三节"注册闸门"）。编号 90002 已空出，不要复用 |
 | `server/migrations/90003_user_is_admin_idx.*`、`90004_user_disabled_at_idx.*` | 两个 `CONCURRENTLY` 索引，各占一个单语句文件 |
 | `server/internal/middleware/claims_fork.go` | JWT claims 上下文辅助函数（`ClaimsFromContext` / `IsAdminFromContext` / `UserIDFromContext`） |
-| `apps/web/app/(admin)/**` | /admin 页面（layout 守卫、四个 Tab、状态条） |
+| `apps/web/app/(admin)/**` | /admin 页面（layout 守卫、三个 Tab、状态条） |
 | `apps/web/lib/api/admin.ts` | admin API 类型封装 |
 | `docs/selfhost/deploy/github-actions.md` | CI 部署文档 |
 | `docs/selfhost/deploy/nginx-realtime.md` | nginx WS/SSE 配置文档 |
@@ -69,13 +69,11 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 
 | 文件 | 锚点内容 |
 | --- | --- |
-| `server/cmd/server/router.go` | allowlist 预热（`if pool != nil` 块）+ `/api/admin/*` 路由组挂载（两处，各约 30 行） |
-| `server/internal/handler/handler.go` | `Handler.Allowlist` 字段（约 6 行） |
-| `server/internal/handler/auth.go` | `UserResponse` 的 is_admin/disabled/disabled_at 三字段；`issueJWT` 的两个 claims；`GetMe` 的防御性 JWT 刷新块；`checkSignupAllowed` 的 allowlist 前置检查 |
+| `server/cmd/server/router.go` | `/api/admin/*` 路由组挂载（约 25 行）。其中 `SignupOpen` 按 `ALLOW_SIGNUP` 加名单计算：配了名单时状态条的"注册"显示为关闭 |
+| `server/internal/handler/auth.go` | `UserResponse` 的 is_admin/disabled/disabled_at 三字段；`issueJWT` 的两个 claims；`GetMe` 的防御性 JWT 刷新块 |
 | `server/internal/auth/session.go` | `RenewSessionToken` 保留 is_admin/disabled claims（约 10 行） |
 | `server/internal/middleware/auth.go` | `Auth` 函数里的 disabled 拒绝块，加一行 `r = r.WithContext(context.WithValue(r.Context(), claimsContextKey{}, claims))`。辅助函数已移到 fork 自己的 `claims_fork.go`——不要再往本文件末尾追加，upstream 也在文件末尾追加，必然冲突（2026-12-16 实际发生） |
 | `server/cmd/migrate/main.go` | `concurrentIndexCleanups` map **末尾**的 90003 / 90004 两行（upstream 在 map 开头插入新条目，互不相扰）。fork 新增任何 `CREATE INDEX CONCURRENTLY` 迁移都必须在这里登记，否则 `TestEveryConcurrentUpBuildHasCleanup` 会挂 |
-| `server/internal/handler/workspace_delete_manifest_test.go` | `"runtime_allowlist": workspaceDeleteKeep` 一行 |
 | `server/cmd/server/private_project_routes_test.go` | `routeParamsOutsideProjects` map 末尾的 `users/{id}` 一行。upstream 用这个测试清点所有路由参数：fork 新增任何带路径参数的接口都要在这里（或 `projectScopedRouteParams`）归类，否则 CI 的 backend-tests 挂 |
 | `packages/core/types/workspace.ts` | `User.is_admin?/disabled?/disabled_at?` 三字段 |
 | `packages/core/workspace/queries.ts` | `workspaceListOptions` 的 `staleTime` + `placeholderData`（防列表缓存清空闪屏，约 10 行） |
@@ -216,19 +214,52 @@ Actions → 该 run → Review deployments 里点批准才开始。注意两点�
 - 部署脚本执行时才 `reset --hard fork/main`，所以批准一个旧 run 部署的
   也是当时的 main，不是那个 run 自己的 commit。
 
+**部署后重编服务器上的 daemon。** `/usr/local/bin/multica` 不在镜像里，
+deploy.sh 和自动部署都不会更新它。先确认 `agent_task_queue` 里没有
+queued / dispatched / running 的任务，再按 `Dockerfile` 的方式构建：
+
+```bash
+cd server && CGO_ENABLED=0 /opt/go/bin/go build \
+  -ldflags "-s -w -X main.version=$(git describe --tags --match 'v[0-9]*' --always) \
+  -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  -o /tmp/multica-new ./cmd/multica
+cp -p /usr/local/bin/multica /usr/local/bin/multica.bak-<旧版本>
+install -m 755 /tmp/multica-new /usr/local/bin/multica.new && mv -f /usr/local/bin/multica.new /usr/local/bin/multica
+systemctl restart multica-daemon.service
+sudo -u multica env HOME=/home/multica multica daemon status    # 确认版本和连接
+```
+
+用户 Mac 上的 daemon 是另一份，要用户自己更新。
+
 ### 数据库注意
 
-- 90001–90004 用 `IF NOT EXISTS` 幂等；旧库 `schema_migrations` 里残留的
-  134/135/225/227/273/275/433/434/435/2001/2002 历史编号无害。
-- 90002 会删掉 `runtime_allowlist_created_by_fkey`：早期迁移建了外键，
-  upstream 现在禁止迁移带外键。没有代码会硬删除用户（账号删除是软删除
-  `user.deleted_at`），所以 `created_by` 不会悬空。
+- 90001、90003、90004 用 `IF NOT EXISTS` 幂等，90005 用 `DROP TABLE IF EXISTS`；
+  旧库 `schema_migrations` 里残留的 134/135/225/227/273/275/433/434/435/2001/2002
+  历史编号无害。
+- 90005 删除 `runtime_allowlist` 表（注册允许名单，已下线，见下）。建它的
+  迁移文件已删除，旧库里 90002 的账本行留着无害。
 - 2026-12-16 在 live 库的克隆上演练过 v0.14.0 → v0.16.0：upstream
   763–832 和 fork 90001–90004 全部自动落地，数据无损；空库全新安装
   860 个迁移 3 秒跑完；fork 四个迁移 down → up 往返正常。
 - 万一未来某个 upstream 迁移在旧库上重放失败（改号场景）：
   内容已通过旧编号应用过的，手工往 `schema_migrations` 插一行该版本号
   即可跳过。
+
+### 注册闸门（2026-12-16 起用 upstream 自带配置）
+
+fork 曾经有一个"访问控制"标签页（`runtime_allowlist` 表、`/api/admin/allowlist`
+接口），用来在页面上编辑允许注册的邮箱和域名。它和 upstream 自带的
+`ALLOWED_EMAILS` / `ALLOWED_EMAIL_DOMAINS` 做的是同一件事，而且名单非空时会
+抢在邀请判断之前拒绝注册：被邀请的人只要不在名单上就拿不到验证码。
+2026-12-16 删除，改用 upstream 的方式：
+
+- **谁能注册**：`.env` 里的 `ALLOWED_EMAILS` / `ALLOWED_EMAIL_DOMAINS`，
+  以及 `ALLOW_SIGNUP`。改完 `systemctl reload multica-stack` 生效。
+- **加人**：直接在工作区发邀请。有有效邀请的人可以注册，不受名单限制。
+- **谁能登录**：`ACCESS_ALLOWED_EMAILS`，对已有账号也生效。
+- **谁能建工作区**：`DISABLE_WORKSPACE_CREATION` /
+  `WORKSPACE_CREATION_ALLOWED_EMAILS`。
+- 本部署的 `.env` 里已把原名单的域名写进 `ALLOWED_EMAIL_DOMAINS`。
 
 ### 构建资源（2026-12-07 实测）
 

@@ -2042,14 +2042,6 @@ type RemoteAppOauthClient struct {
 	CreatedAt               pgtype.Timestamptz `json:"created_at"`
 }
 
-// Runtime-mutable signup allowlist. Cache-warmed into AdminAllowlistHandler on startup; mirrored back here on Add/Remove.
-type RuntimeAllowlist struct {
-	Kind      string             `json:"kind"`
-	Value     string             `json:"value"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
-}
-
 type RuntimeProfile struct {
 	ID             pgtype.UUID        `json:"id"`
 	WorkspaceID    pgtype.UUID        `json:"workspace_id"`

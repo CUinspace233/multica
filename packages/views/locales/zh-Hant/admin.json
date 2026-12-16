@@ -1,17 +1,15 @@
 {
   "title": "管理",
   "page_title": "實例管理",
-  "page_subtitle": "管理此實例上的使用者、工作區、守護程式執行環境與註冊允許名單。",
+  "page_subtitle": "管理此實例上的使用者、工作區與守護程式執行環境。",
   "back_to_workspaces": "返回工作區",
   "groups": {
-    "identity": "實例",
-    "access": "存取控制"
+    "identity": "實例"
   },
   "tabs": {
     "users": "使用者",
     "workspaces": "工作區",
-    "runtimes": "執行環境",
-    "access": "存取"
+    "runtimes": "執行環境"
   },
   "status": {
     "instance": "實例",
@@ -19,11 +17,9 @@
     "signup": "註冊",
     "signup_open": "開放",
     "signup_closed": "關閉",
-    "allowlist": "允許名單",
     "runtimes": "執行環境",
     "last_action": "上次管理操作",
     "last_action_never": "從未",
-    "allowlist_counts": "{{emails}} 個信箱 · {{domains}} 個網域",
     "runtimes_counts": "{{online}} 線上 / 共 {{total}}"
   },
   "users": {
@@ -67,27 +63,5 @@
     "owner": "擁有者",
     "last_seen": "最近活動",
     "last_seen_never": "從未"
-  },
-  "access": {
-    "emails_title": "允許的電子郵件",
-    "emails_desc": "名單上的地址即使在註冊關閉時也能登入。",
-    "domains_title": "允許的電子郵件網域",
-    "domains_desc": "使用這些網域電子郵件的任何人都可以登入。",
-    "email_placeholder": "alice@acme.com",
-    "domain_placeholder": "acme.com",
-    "add_email": "新增電子郵件",
-    "add_domain": "新增網域",
-    "no_emails": "沒有特定允許的電子郵件。",
-    "no_domains": "沒有網域允許名單。若註冊開放，任何人都可以註冊。",
-    "invalid_email": "這看起來不像電子郵件地址。",
-    "invalid_domain": "這看起來不像網域（試試 acme.com）。",
-    "toast_added_email": "已新增電子郵件",
-    "toast_added_domain": "已新增網域",
-    "toast_removed": "已移除",
-    "toast_failed": "操作失敗",
-    "lockout_title": "允許名單清空",
-    "lockout_description": "移除最後一條記錄後，除現有帳戶外所有人都將無法進入。要繼續嗎？",
-    "lockout_confirm": "清空允許名單",
-    "remove_aria": "移除 {{value}}"
   }
 }

@@ -1,17 +1,15 @@
 {
   "title": "Admin",
   "page_title": "Instance admin",
-  "page_subtitle": "Manage users, workspaces, daemon runtimes, and the signup allowlist across this instance.",
+  "page_subtitle": "Manage users, workspaces and daemon runtimes across this instance.",
   "back_to_workspaces": "워크스페이스로 돌아가기",
   "groups": {
-    "identity": "Instance",
-    "access": "Access control"
+    "identity": "Instance"
   },
   "tabs": {
     "users": "Users",
     "workspaces": "Workspaces",
-    "runtimes": "Runtimes",
-    "access": "Access"
+    "runtimes": "Runtimes"
   },
   "status": {
     "instance": "Instance",
@@ -19,11 +17,9 @@
     "signup": "Signup",
     "signup_open": "Open",
     "signup_closed": "Closed",
-    "allowlist": "Allowlist",
     "runtimes": "Runtimes",
     "last_action": "Last admin action",
     "last_action_never": "never",
-    "allowlist_counts": "{{emails}}개 이메일 · {{domains}}개 도메인",
     "runtimes_counts": "{{online}}개 온라인 / 총 {{total}}개"
   },
   "users": {
@@ -67,27 +63,5 @@
     "owner": "Owner",
     "last_seen": "Last seen",
     "last_seen_never": "never"
-  },
-  "access": {
-    "emails_title": "Allowed emails",
-    "emails_desc": "Addresses on this list can sign in even when signup is closed.",
-    "domains_title": "Allowed email domains",
-    "domains_desc": "Anyone with an email at one of these domains can sign in.",
-    "email_placeholder": "alice@acme.com",
-    "domain_placeholder": "acme.com",
-    "add_email": "Add email",
-    "add_domain": "Add domain",
-    "no_emails": "No specific emails allowlisted.",
-    "no_domains": "No domain allowlist. Anyone can sign up if signup is open.",
-    "invalid_email": "That doesn't look like an email address.",
-    "invalid_domain": "That doesn't look like a domain (try acme.com).",
-    "toast_added_email": "Email added",
-    "toast_added_domain": "Domain added",
-    "toast_removed": "Removed",
-    "toast_failed": "Action failed",
-    "lockout_title": "Empty allowlist",
-    "lockout_description": "Removing the last entry will lock everyone out except existing accounts. Continue?",
-    "lockout_confirm": "Empty allowlist",
-    "remove_aria": "{{value}} 제거"
   }
 }
