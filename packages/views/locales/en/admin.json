@@ -22,7 +22,9 @@
     "allowlist": "Allowlist",
     "runtimes": "Runtimes",
     "last_action": "Last admin action",
-    "last_action_never": "never"
+    "last_action_never": "never",
+    "allowlist_counts": "{{emails}} emails · {{domains}} domains",
+    "runtimes_counts": "{{online}} online / {{total}} total"
   },
   "users": {
     "search_placeholder": "Search by name or email",
@@ -87,6 +89,7 @@
     "toast_failed": "Action failed",
     "lockout_title": "Empty allowlist",
     "lockout_description": "Removing the last entry will lock everyone out except existing accounts. Continue?",
-    "lockout_confirm": "Empty allowlist"
+    "lockout_confirm": "Empty allowlist",
+    "remove_aria": "Remove {{value}}"
   }
 }

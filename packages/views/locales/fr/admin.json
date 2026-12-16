@@ -22,7 +22,9 @@
     "allowlist": "Liste d'autorisation",
     "runtimes": "Runtimes",
     "last_action": "Dernière action admin",
-    "last_action_never": "jamais"
+    "last_action_never": "jamais",
+    "allowlist_counts": "{{emails}} e-mails · {{domains}} domaines",
+    "runtimes_counts": "{{online}} en ligne / {{total}} au total"
   },
   "users": {
     "search_placeholder": "Rechercher par nom ou e-mail",
@@ -87,6 +89,7 @@
     "toast_failed": "L'action a échoué",
     "lockout_title": "Vider la liste d'autorisation",
     "lockout_description": "Supprimer la dernière entrée bloquera tout le monde sauf les comptes existants. Continuer ?",
-    "lockout_confirm": "Vider la liste"
+    "lockout_confirm": "Vider la liste",
+    "remove_aria": "Retirer {{value}}"
   }
 }

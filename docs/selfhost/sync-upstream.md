@@ -81,7 +81,7 @@ fork: `CUinspace233/multica` ← upstream: `multica-ai/multica`
 | `packages/views/layout/account-menu.tsx` | ShieldCheck import + `{user?.is_admin && (...)}` 菜单项（约 15 行） |
 | `packages/views/i18n/resources-types.ts` | admin.json import + `I18nResources.admin` 条目 |
 | `packages/views/locales/<locale>.ts` × 9 | admin.json import + `admin:` 条目（各 2 行） |
-| `apps/web/package.json` | `sonner` 依赖一行 |
+| `apps/web/package.json` | `"sonner": "catalog:"` 一行。必须走 catalog，钉版本号会被 `check-dependency-catalog` 拒绝 |
 | `pnpm-lock.yaml` | 由 sonner 引入的差异，合并后先试 `pnpm install --frozen-lockfile`，报锁文件过期再 `--no-frozen-lockfile` 重新生成 |
 | `server/pkg/db/generated/models.go`、`user.sql.go` | **不要手工合并**：取 upstream 版本后用 sqlc 重新生成。与 upstream 的差异应当只有 fork 的列（`is_admin` / `disabled_at`）和 `RuntimeAllowlist` 结构体，差异变大说明生成器版本或迁移有问题 |
 
@@ -137,6 +137,25 @@ pnpm install --frozen-lockfile        # 能冻结安装就不用重新生成锁�
 cd apps/web && pnpm exec next typegen && pnpm exec tsc --noEmit
 cd ../packages/views && pnpm exec tsc --noEmit && pnpm exec vitest run locales/
 ```
+
+**同步后必须对 fork 自己的前端文件跑 lint 和脚本检查。** upstream 的规则
+一直在加，fork 的文件隔一段时间就会撞上新规则，而 tsc 发现不了：
+
+```bash
+# apps/web 下：pnpm exec eslint "app/(admin)" lib/api/admin.ts
+# packages/views 下：pnpm exec eslint layout/account-menu.tsx i18n/resources-types.ts locales/*.ts
+pnpm test:scripts && pnpm knip
+for s in check-ui-wildcard-exports check-ui-radius-tokens check-ui-visual-tokens \
+         check-ui-reduced-motion check-ui-transition-properties check-ui-focus-outlines \
+         check-test-cache-inputs check-dependency-catalog; do node scripts/$s.mjs; done
+```
+
+2026-12-16 的教训：upstream 删掉了 `lucide-react` 这个直接依赖并禁止导入，
+fork 的 admin 页面还在用。tsc 和构建都不会报错——`.npmrc` 的
+`shamefully-hoist=true` 把别的依赖间接带进来的 `lucide-react@1.61.0`
+提升到了根 `node_modules`，所以照样能解析到，靠这个解析很脆弱——只有
+eslint 会红。图标只能从 `@multica/ui/icons` 导入，缺的就近选一个现有的，
+不要引入图标库。
 
 Push 与 PR（开到 fork 自己的 main，不是 upstream）：
 

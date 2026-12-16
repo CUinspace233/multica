@@ -14,7 +14,7 @@
 "use client";
 
 import * as React from "react";
-import { Users, FolderKanban, Monitor, ShieldCheck } from "lucide-react";
+import { Users, FolderKanban, Monitor, ShieldCheck } from "@multica/ui/icons";
 import {
   Tabs,
   TabsList,

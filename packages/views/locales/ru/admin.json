@@ -22,7 +22,9 @@
     "allowlist": "Список допуска",
     "runtimes": "Рантаймы",
     "last_action": "Последнее действие администратора",
-    "last_action_never": "никогда"
+    "last_action_never": "никогда",
+    "allowlist_counts": "писем: {{emails}} · доменов: {{domains}}",
+    "runtimes_counts": "онлайн {{online}} / всего {{total}}"
   },
   "users": {
     "search_placeholder": "Поиск по имени или email",
@@ -91,6 +93,7 @@
     "toast_failed": "Действие не удалось",
     "lockout_title": "Пустой список допуска",
     "lockout_description": "Удаление последней записи заблокирует всех, кроме существующих аккаунтов. Продолжить?",
-    "lockout_confirm": "Очистить список"
+    "lockout_confirm": "Очистить список",
+    "remove_aria": "Удалить {{value}}"
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@multica/ui/icons";
 import { useIsMobile } from "@multica/ui/hooks/use-mobile";
 import { useT } from "@multica/views/i18n";
 

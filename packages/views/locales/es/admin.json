@@ -22,7 +22,9 @@
     "allowlist": "Lista de permitidos",
     "runtimes": "Runtimes",
     "last_action": "Última acción de administración",
-    "last_action_never": "nunca"
+    "last_action_never": "nunca",
+    "allowlist_counts": "{{emails}} correos · {{domains}} dominios",
+    "runtimes_counts": "{{online}} en línea / {{total}} en total"
   },
   "users": {
     "search_placeholder": "Buscar por nombre o correo",
@@ -87,6 +89,7 @@
     "toast_failed": "La acción falló",
     "lockout_title": "Lista de permitidos vacía",
     "lockout_description": "Eliminar la última entrada bloqueará a todos excepto a las cuentas existentes. ¿Continuar?",
-    "lockout_confirm": "Vaciar lista"
+    "lockout_confirm": "Vaciar lista",
+    "remove_aria": "Quitar {{value}}"
   }
 }

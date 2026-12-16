@@ -7,7 +7,7 @@
 "use client";
 
 import * as React from "react";
-import { FolderKanban, Search, Hash, Users } from "lucide-react";
+import { FolderKanban, Search, Hash, Users } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@multica/ui/components/ui/card";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";

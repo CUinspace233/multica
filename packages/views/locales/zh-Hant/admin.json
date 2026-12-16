@@ -22,7 +22,9 @@
     "allowlist": "允許名單",
     "runtimes": "執行環境",
     "last_action": "上次管理操作",
-    "last_action_never": "從未"
+    "last_action_never": "從未",
+    "allowlist_counts": "{{emails}} 個信箱 · {{domains}} 個網域",
+    "runtimes_counts": "{{online}} 線上 / 共 {{total}}"
   },
   "users": {
     "search_placeholder": "依姓名或電子郵件搜尋",
@@ -85,6 +87,7 @@
     "toast_failed": "操作失敗",
     "lockout_title": "允許名單清空",
     "lockout_description": "移除最後一條記錄後，除現有帳戶外所有人都將無法進入。要繼續嗎？",
-    "lockout_confirm": "清空允許名單"
+    "lockout_confirm": "清空允許名單",
+    "remove_aria": "移除 {{value}}"
   }
 }

@@ -2,30 +2,22 @@
 // the admin tabs. Surfaces instance identity + the numbers an operator
 // scans for ("is the system healthy?") before they touch anything.
 //
-// Server component — fetched once on mount, never needs to be live. Numbers
-// read like `instance · uptime · signup · allowlist · runtimes · last
+// Numbers read like `instance · uptime · signup · allowlist · runtimes · last
 // admin action`. `ml-auto` pushes the last item right so the strip reads
 // as a control-panel header instead of a footer.
-import { cookies } from "next/headers";
-import type { AdminInstanceStats } from "@/lib/api/admin";
+//
+// A client component so its labels go through useT(): the repo has no
+// server-side translation API, and lint rejects hardcoded JSX text. It reads
+// /api/admin/instance through the shared API client under the
+// ["admin", "instance"] query key, which the Access tab invalidates so the
+// allowlist counts follow its edits.
+"use client";
 
-async function fetchStats(): Promise<AdminInstanceStats | null> {
-  try {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore
-      .getAll()
-      .map((c) => `${c.name}=${c.value}`)
-      .join("; ");
-    const res = await fetch(
-      `${process.env.REMOTE_API_URL || "http://backend:8080"}/api/admin/instance`,
-      { headers: { cookie: cookieHeader }, cache: "no-store" }
-    );
-    if (!res.ok) return null;
-    return (await res.json()) as AdminInstanceStats;
-  } catch {
-    return null;
-  }
-}
+import { useQuery } from "@tanstack/react-query";
+import { useT } from "@multica/views/i18n";
+import { getInstanceStats } from "@/lib/api/admin";
+
+const INSTANCE_QUERY_KEY = ["admin", "instance"] as const;
 
 function formatUptime(seconds: number): string {
   if (seconds < 60) return `${Math.round(seconds)}s`;
@@ -37,54 +29,65 @@ function formatUptime(seconds: number): string {
   return `${minutes}m`;
 }
 
-export async function StatusStrip() {
-  const stats = await fetchStats();
-  // Failure mode: don't block the whole admin page — render a minimal
-  // strip with a single "instance: unreachable" entry so the operator
-  // knows something is wrong without a separate empty state.
-  const instance = stats?.instance_name || "instance";
+export function StatusStrip() {
+  const { t } = useT("admin");
+  const { data: stats } = useQuery({
+    queryKey: INSTANCE_QUERY_KEY,
+    queryFn: () => getInstanceStats(),
+  });
+
+  // Failure mode: don't block the whole admin page. Until the request
+  // settles (or if it fails) every value reads as an em dash, so the
+  // operator sees the strip is present but has nothing to report.
+  const instance = stats?.instance_name || t(($) => $.status.instance);
 
   return (
     <div className="border-b h-auto md:h-9 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap md:gap-6 px-4 text-caption text-muted-foreground">
       <span className="font-mono">
-        <span className="text-muted-foreground">instance</span>{" "}
+        <span className="text-muted-foreground">{t(($) => $.status.instance)}</span>{" "}
         <span className="text-foreground">{instance}</span>
       </span>
       <span className="font-mono">
-        <span className="text-muted-foreground">uptime</span>{" "}
+        <span className="text-muted-foreground">{t(($) => $.status.uptime)}</span>{" "}
         <span className="text-foreground">
           {stats ? formatUptime(stats.uptime_seconds) : "—"}
         </span>
       </span>
       <span className="font-mono">
-        <span className="text-muted-foreground">signup</span>{" "}
-        <span
-          className={
-            stats?.signup_open ? "text-success" : "text-muted-foreground"
-          }
-        >
-          {stats?.signup_open ? "open" : "closed"}
-        </span>
-      </span>
-      <span className="font-mono">
-        <span className="text-muted-foreground">allowlist</span>{" "}
-        <span className="text-foreground">
+        <span className="text-muted-foreground">{t(($) => $.status.signup)}</span>{" "}
+        <span className={stats?.signup_open ? "text-success" : "text-muted-foreground"}>
           {stats
-            ? `${stats.allowlist_emails_count} emails · ${stats.allowlist_domains_count} domains`
+            ? stats.signup_open
+              ? t(($) => $.status.signup_open)
+              : t(($) => $.status.signup_closed)
             : "—"}
         </span>
       </span>
       <span className="font-mono">
-        <span className="text-muted-foreground">runtimes</span>{" "}
+        <span className="text-muted-foreground">{t(($) => $.status.allowlist)}</span>{" "}
         <span className="text-foreground">
           {stats
-            ? `${stats.runtimes_online} online / ${stats.runtimes_total} total`
+            ? t(($) => $.status.allowlist_counts, {
+                emails: stats.allowlist_emails_count,
+                domains: stats.allowlist_domains_count,
+              })
+            : "—"}
+        </span>
+      </span>
+      <span className="font-mono">
+        <span className="text-muted-foreground">{t(($) => $.status.runtimes)}</span>{" "}
+        <span className="text-foreground">
+          {stats
+            ? t(($) => $.status.runtimes_counts, {
+                online: stats.runtimes_online,
+                total: stats.runtimes_total,
+              })
             : "—"}
         </span>
       </span>
       <span className="ml-auto font-mono">
-        <span className="text-muted-foreground">last admin action</span>{" "}
-        <span className="text-muted-foreground">never</span>
+        <span className="text-muted-foreground">{t(($) => $.status.last_action)}</span>{" "}
+        <span className="text-muted-foreground">{t(($) => $.status.last_action_never)}</span>
       </span>
     </div>
   );
