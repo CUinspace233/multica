@@ -14,7 +14,7 @@
 "use client";
 
 import * as React from "react";
-import { Mail, Globe, Plus, X, ShieldCheck } from "lucide-react";
+import { Mail, Globe, Plus, X, ShieldCheck } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -45,6 +45,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@multica/ui/components/ui/alert-dialog";
+import { isImeComposing } from "@multica/core/utils";
 import { useT } from "@multica/views/i18n";
 import {
   addAllowlistEntry,
@@ -143,6 +144,7 @@ export function AccessTab() {
             addButton: t(($) => $.access.add_email),
             empty: t(($) => $.access.no_emails),
             invalid: t(($) => $.access.invalid_email),
+            removeAria: (value) => t(($) => $.access.remove_aria, { value }),
           }}
         />
         <AllowlistColumn
@@ -160,6 +162,7 @@ export function AccessTab() {
             addButton: t(($) => $.access.add_domain),
             empty: t(($) => $.access.no_domains),
             invalid: t(($) => $.access.invalid_domain),
+            removeAria: (value) => t(($) => $.access.remove_aria, { value }),
           }}
         />
       </div>
@@ -207,6 +210,8 @@ interface AllowlistColumnLabels {
   addButton: string;
   empty: string;
   invalid: string;
+  /** Accessible name for an entry's remove button, given the entry value. */
+  removeAria: (value: string) => string;
 }
 
 interface AllowlistColumnProps {
@@ -270,7 +275,8 @@ function AllowlistColumn({
                 if (draftError) setDraftError(null);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") tryAdd();
+                // Enter confirms an IME candidate first; only a plain Enter adds.
+                if (e.key === "Enter" && !isImeComposing(e)) tryAdd();
               }}
               aria-invalid={!!draftError}
             />
@@ -313,7 +319,7 @@ function AllowlistColumn({
                   onClick={() => onRemove(e.value)}
                   disabled={removePending}
                   className="ml-0.5 inline-flex h-5 w-5 items-center justify-center rounded-sm hover:bg-foreground/10 disabled:opacity-50"
-                  aria-label={`Remove ${e.value}`}
+                  aria-label={labels.removeAria(e.value)}
                 >
                   <X className="h-3 w-3" />
                 </button>

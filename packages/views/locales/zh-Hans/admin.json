@@ -22,7 +22,9 @@
     "allowlist": "白名单",
     "runtimes": "守护进程",
     "last_action": "上次管理操作",
-    "last_action_never": "从未"
+    "last_action_never": "从未",
+    "allowlist_counts": "{{emails}} 个邮箱 · {{domains}} 个域名",
+    "runtimes_counts": "{{online}} 在线 / 共 {{total}}"
   },
   "users": {
     "search_placeholder": "按姓名或邮箱搜索",
@@ -85,6 +87,7 @@
     "toast_failed": "操作失败",
     "lockout_title": "清空白名单",
     "lockout_description": "删除最后一项后，除已注册账号外将无人能登录。继续？",
-    "lockout_confirm": "仍然清空"
+    "lockout_confirm": "仍然清空",
+    "remove_aria": "移除 {{value}}"
   }
 }

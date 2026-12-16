@@ -18,11 +18,11 @@ import {
   MoreHorizontal,
   ShieldCheck,
   ShieldOff,
-  UserX,
-  UserCheck,
+  Ban,
+  CircleCheck,
   Copy,
   Search,
-} from "lucide-react";
+} from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -369,12 +369,12 @@ function UserRow({
           <DropdownMenuSeparator />
           {user.disabled ? (
             <DropdownMenuItem onClick={onEnable}>
-              <UserCheck className="h-3.5 w-3.5" />
+              <CircleCheck className="h-3.5 w-3.5" />
               {labels.enable}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem variant="destructive" onClick={onDisable}>
-              <UserX className="h-3.5 w-3.5" />
+              <Ban className="h-3.5 w-3.5" />
               {labels.disable}
             </DropdownMenuItem>
           )}

@@ -54,15 +54,10 @@ ARG NEXT_PUBLIC_APP_VERSION=dev
 ENV NEXT_PUBLIC_APP_VERSION=$NEXT_PUBLIC_APP_VERSION
 ENV STANDALONE=true
 
-# Enterprise fork (CUinspace233/multica): the builder host is a 7.6GB VPS, and
-# v0.14.0's `next build` type-check pass exceeds Node's cgroup-derived default
-# heap ("Ineffective mark-compacts near heap limit"). Pin the old-space limit
-# explicitly and give the host >=4GB extra swap for the build window (see
-# docs/selfhost/sync-upstream.md). Drop or raise if the builder host changes.
-ENV NODE_OPTIONS=--max-old-space-size=5120
-
 # Build the web app (standalone output for minimal runtime)
-RUN pnpm --filter @multica/web build
+# Raise the V8 heap limit to 6 GB for `next build` only; scoped to this RUN so
+# it never reaches the runtime image.
+RUN NODE_OPTIONS=--max-old-space-size=6144 pnpm --filter @multica/web build
 
 # --- Runtime ---
 FROM node:22.23.4-alpine AS runner
@@ -88,6 +83,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
 # Ship the license and attribution notices with the image (LICENSE condition 1b)
 COPY --chown=nextjs:nodejs LICENSE NOTICE ./
+COPY --chown=nextjs:nodejs packages/ee/LICENSE ./packages/ee/LICENSE
 
 USER nextjs
 
